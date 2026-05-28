@@ -29,6 +29,12 @@ const WATCH_OPTIONS: PositionOptions = {
   timeout: 15000,
 };
 
+// The native PositionOptions.timeout only starts counting once permission is
+// granted, so it cannot escape a prompt that never resolves (e.g. an untrusted
+// secure context that suppresses the prompt). This watchdog bounds the whole
+// first-fix wait independently so the UI never hangs on "locating".
+const FIRST_FIX_TIMEOUT_MS = 15000;
+
 const INITIAL_STATE: GeoState = {
   status: "idle",
   coords: null,
@@ -40,6 +46,7 @@ const SERVER_SNAPSHOT: GeoState = INITIAL_STATE;
 const listeners = new Set<Listener>();
 let snapshot: GeoState = INITIAL_STATE;
 let watchId: number | null = null;
+let firstFixTimer: ReturnType<typeof setTimeout> | null = null;
 
 function publish(next: GeoState): void {
   if (next === snapshot) return;
@@ -47,7 +54,15 @@ function publish(next: GeoState): void {
   listeners.forEach((listener) => listener());
 }
 
+function clearFirstFixTimer(): void {
+  if (firstFixTimer !== null) {
+    clearTimeout(firstFixTimer);
+    firstFixTimer = null;
+  }
+}
+
 function onPosition(position: GeolocationPosition): void {
+  clearFirstFixTimer();
   const coords: GeoCoords = {
     lat: position.coords.latitude,
     lon: position.coords.longitude,
@@ -61,12 +76,18 @@ function onPosition(position: GeolocationPosition): void {
 }
 
 function onError(error: GeolocationPositionError): void {
+  clearFirstFixTimer();
   if (error.code === error.PERMISSION_DENIED) {
     publish({ status: "denied", coords: null, error });
     return;
   }
-  // POSITION_UNAVAILABLE or TIMEOUT: keep watching, surface the error
-  // without regressing status or losing coords.
+  // POSITION_UNAVAILABLE or TIMEOUT before any fix: surface a terminal failure
+  // instead of waiting forever. The watch stays active, so a late fix recovers.
+  if (snapshot.coords === null) {
+    publish({ status: "unavailable", coords: null, error });
+    return;
+  }
+  // Already have a fix: keep the working compass, only record the transient error.
   publish({ ...snapshot, error });
 }
 
@@ -86,9 +107,17 @@ function start(): void {
     onError,
     WATCH_OPTIONS,
   );
+
+  firstFixTimer = setTimeout(() => {
+    firstFixTimer = null;
+    if (snapshot.coords === null) {
+      publish({ ...snapshot, status: "unavailable" });
+    }
+  }, FIRST_FIX_TIMEOUT_MS);
 }
 
 function stop(): void {
+  clearFirstFixTimer();
   if (
     watchId !== null &&
     typeof navigator !== "undefined" &&
