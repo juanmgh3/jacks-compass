@@ -50,3 +50,5 @@ docs/
 
 # Transient artifacts from design-system handoffs
 .tmp-design-bundle*
+
+certificates
