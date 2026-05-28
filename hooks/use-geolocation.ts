@@ -1,0 +1,121 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+export type GeoStatus =
+  | "idle"
+  | "prompting"
+  | "granted"
+  | "denied"
+  | "unavailable";
+
+export type GeoCoords = {
+  lat: number;
+  lon: number;
+  accuracy: number;
+};
+
+export type GeoState = {
+  status: GeoStatus;
+  coords: GeoCoords | null;
+  error: GeolocationPositionError | null;
+};
+
+type Listener = () => void;
+
+const WATCH_OPTIONS: PositionOptions = {
+  enableHighAccuracy: true,
+  maximumAge: 5000,
+  timeout: 15000,
+};
+
+const INITIAL_STATE: GeoState = {
+  status: "idle",
+  coords: null,
+  error: null,
+};
+
+const SERVER_SNAPSHOT: GeoState = INITIAL_STATE;
+
+const listeners = new Set<Listener>();
+let snapshot: GeoState = INITIAL_STATE;
+let watchId: number | null = null;
+
+function publish(next: GeoState): void {
+  if (next === snapshot) return;
+  snapshot = next;
+  listeners.forEach((listener) => listener());
+}
+
+function onPosition(position: GeolocationPosition): void {
+  const coords: GeoCoords = {
+    lat: position.coords.latitude,
+    lon: position.coords.longitude,
+    accuracy: position.coords.accuracy,
+  };
+  publish({
+    status: "granted",
+    coords,
+    error: snapshot.status === "granted" ? snapshot.error : null,
+  });
+}
+
+function onError(error: GeolocationPositionError): void {
+  if (error.code === error.PERMISSION_DENIED) {
+    publish({ status: "denied", coords: null, error });
+    return;
+  }
+  // POSITION_UNAVAILABLE or TIMEOUT: keep watching, surface the error
+  // without regressing status or losing coords.
+  publish({ ...snapshot, error });
+}
+
+function start(): void {
+  if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+    publish({ status: "unavailable", coords: null, error: null });
+    return;
+  }
+  if (watchId !== null) return;
+
+  if (snapshot.status === "idle") {
+    publish({ ...snapshot, status: "prompting" });
+  }
+
+  watchId = navigator.geolocation.watchPosition(
+    onPosition,
+    onError,
+    WATCH_OPTIONS,
+  );
+}
+
+function stop(): void {
+  if (
+    watchId !== null &&
+    typeof navigator !== "undefined" &&
+    "geolocation" in navigator
+  ) {
+    navigator.geolocation.clearWatch(watchId);
+  }
+  watchId = null;
+}
+
+function subscribe(listener: Listener): () => void {
+  listeners.add(listener);
+  if (listeners.size === 1) start();
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) stop();
+  };
+}
+
+function getSnapshot(): GeoState {
+  return snapshot;
+}
+
+function getServerSnapshot(): GeoState {
+  return SERVER_SNAPSHOT;
+}
+
+export function useGeolocation(): GeoState {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}

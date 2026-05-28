@@ -8,5 +8,40 @@
   "settings": {},
   "loading": {},
   "errors": {},
-  "permissions": {}
+  "permissions": {
+    "locating": {
+      "primary": "[COPY: locating]",
+      "helper": "[COPY: locating helper]"
+    },
+    "locationBlocked": {
+      "denied": {
+        "primary": "[COPY: location denied title]",
+        "helper": "[COPY: location denied helper]",
+        "instructions": "[COPY: how to reactivate]"
+      },
+      "unavailable": {
+        "primary": "[COPY: location unavailable title]",
+        "helper": "[COPY: location unavailable helper]"
+      }
+    },
+    "orientGesture": {
+      "primary": "[COPY: orient gesture title]",
+      "helper": "[COPY: orient gesture helper]",
+      "cta": "[COPY: grant orientation]"
+    },
+    "orientPrompting": {
+      "primary": "[COPY: orient prompting]"
+    },
+    "calibrationPrompt": {
+      "title": "[COPY: figure eight title]",
+      "body": "[COPY: figure eight body]",
+      "dismiss": "[COPY: got it]",
+      "closeLabel": "[COPY: close]"
+    },
+    "degraded": {
+      "denied": "[COPY: degraded denied]",
+      "unsupported": "[COPY: degraded unsupported]",
+      "calibrationSkipped": "[COPY: degraded calibration skipped]"
+    }
+  }
 }

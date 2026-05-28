@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 
+import { PermissionGate } from "@/components/permissions/permission-gate";
 import { isLocale, LOCALES } from "@/lib/i18n";
+
+import { getDictionary } from "./dictionaries";
 
 import "../globals.css";
 
@@ -58,13 +61,17 @@ export default async function LocaleLayout({
 
   if (!isLocale(locale)) notFound();
 
+  const dict = await getDictionary(locale);
+
   return (
     <html
       lang={locale}
       data-theme="light"
       className={`${satoshi.variable} ${cormorant.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <PermissionGate copy={dict.permissions}>{children}</PermissionGate>
+      </body>
     </html>
   );
 }
