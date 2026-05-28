@@ -264,33 +264,47 @@ code, kbd, .mono {
   font-size: 0.92em;
 }
 
-/* ---------- Loader · Respiración (primary, general purpose) ----------
-   The symbol breathes (scale) at a constant tempo and rotates at a fixed
-   tempo while the rotation speed is not yet mapped to real activity.
-   Future phase: expose a `--rev-ms` custom property on this class so calling
-   code can drive rotation speed from observed Overpass / network latency
-   (slower = waiting, faster = processing). Long-form animation properties
-   are used instead of the shorthand because the shorthand form triggered a
-   dev compile hang we could not pin down further. */
-.loader-respiracion {
-  animation-name: breathe, rev;
-  animation-duration: 2400ms, 8000ms;
-  animation-timing-function: ease-in-out, linear;
-  animation-iteration-count: infinite, infinite;
-  transform-origin: 50% 50%;
+/* ---------- Loader · Puntas (primary, general purpose) ----------
+   Four cardinal points fade in cascade (N→E→S→W). Only opacity animates —
+   the clockwise illusion comes from the quarter-cycle phase offset between
+   puntas, not from any rotation. `--loader-size` scales the wrapper;
+   `--loader-speed` tunes the period if a future phase maps it to observed
+   Overpass / network latency (slower = waiting, faster = processing). */
+.loader-puntas {
+  display: block;
+  width: var(--loader-size, 192px);
+  height: var(--loader-size, 192px);
+}
+.loader-puntas svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.loader-puntas .punta {
+  animation: punta-pulse var(--loader-speed, 1400ms)
+             cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  will-change: opacity;
+}
+.loader-puntas .punta-n { animation-delay: 0ms; }
+.loader-puntas .punta-e { animation-delay: calc(var(--loader-speed, 1400ms) * -0.75); }
+.loader-puntas .punta-s { animation-delay: calc(var(--loader-speed, 1400ms) * -0.5); }
+.loader-puntas .punta-w { animation-delay: calc(var(--loader-speed, 1400ms) * -0.25); }
+
+@keyframes punta-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: var(--loader-dim, 0.16); }
 }
 
-@keyframes breathe {
-  0%, 100% { scale: 0.88; }
-  50%      { scale: 1.12; }
-}
-@keyframes rev {
-  from { rotate: 0deg; }
-  to   { rotate: 360deg; }
+@media (prefers-reduced-motion: reduce) {
+  .loader-puntas .punta {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 /* ---------- Compass · tick belt opacities ----------
-   Component-scoped rules (same level as .loader-respiracion) rather than new
+   Component-scoped rules (same level as .loader-puntas) rather than new
    design tokens. The dual-mode opacity differential keeps the dial belt
    readable without going so loud it competes with the needle.
    Minor ticks (every 5°) sit beneath major ticks (every 30°). */
