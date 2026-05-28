@@ -9,7 +9,11 @@
   "detail": {},
   "settings": {},
   "loading": {},
-  "errors": {},
+  "errors": {
+    "unrecognizedWish": "[COPY: unrecognized-wish]",
+    "noResults": "[COPY: no-results]",
+    "connectionError": "[COPY: connection-error]"
+  },
   "permissions": {
     "locating": {
       "primary": "[COPY: locating]",
