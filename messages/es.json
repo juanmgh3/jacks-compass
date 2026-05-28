@@ -2,7 +2,9 @@
   "brand": {},
   "onboarding": {},
   "search": {},
-  "compass": {},
+  "compass": {
+    "degradedHint": "[COPY: degraded-compass-hint]"
+  },
   "list": {},
   "detail": {},
   "settings": {},

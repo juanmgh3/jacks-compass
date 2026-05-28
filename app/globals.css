@@ -288,3 +288,14 @@ code, kbd, .mono {
   from { rotate: 0deg; }
   to   { rotate: 360deg; }
 }
+
+/* ---------- Compass · tick belt opacities ----------
+   Component-scoped rules (same level as .loader-respiracion) rather than new
+   design tokens. The dual-mode opacity differential keeps the dial belt
+   readable without going so loud it competes with the needle.
+   Minor ticks (every 5°) sit beneath major ticks (every 30°). */
+.compass-tick-minor { stroke: var(--ink-secondary); stroke-opacity: 0.22; }
+.compass-tick-major { stroke: var(--ink-secondary); stroke-opacity: 0.45; }
+
+[data-theme="dark"] .compass-tick-minor { stroke-opacity: 0.30; }
+[data-theme="dark"] .compass-tick-major { stroke-opacity: 0.55; }
