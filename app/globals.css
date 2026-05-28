@@ -263,3 +263,28 @@ code, kbd, .mono {
   font-family: var(--font-mono);
   font-size: 0.92em;
 }
+
+/* ---------- Loader · Respiración (primary, general purpose) ----------
+   The symbol breathes (scale) at a constant tempo and rotates at a fixed
+   tempo while the rotation speed is not yet mapped to real activity.
+   Future phase: expose a `--rev-ms` custom property on this class so calling
+   code can drive rotation speed from observed Overpass / network latency
+   (slower = waiting, faster = processing). Long-form animation properties
+   are used instead of the shorthand because the shorthand form triggered a
+   dev compile hang we could not pin down further. */
+.loader-respiracion {
+  animation-name: breathe, rev;
+  animation-duration: 2400ms, 8000ms;
+  animation-timing-function: ease-in-out, linear;
+  animation-iteration-count: infinite, infinite;
+  transform-origin: 50% 50%;
+}
+
+@keyframes breathe {
+  0%, 100% { scale: 0.88; }
+  50%      { scale: 1.12; }
+}
+@keyframes rev {
+  from { rotate: 0deg; }
+  to   { rotate: 360deg; }
+}
