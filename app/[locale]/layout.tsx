@@ -1,17 +1,20 @@
-import localFont from "next/font/local";
 import type { Metadata } from "next";
+import localFont from "next/font/local";
+import { notFound } from "next/navigation";
 
-import "./globals.css";
+import { isLocale, LOCALES } from "@/lib/i18n";
+
+import "../globals.css";
 
 const satoshi = localFont({
   src: [
     {
-      path: "../public/fonts/Satoshi-Variable.woff2",
+      path: "../../public/fonts/Satoshi-Variable.woff2",
       weight: "300 900",
       style: "normal",
     },
     {
-      path: "../public/fonts/Satoshi-VariableItalic.woff2",
+      path: "../../public/fonts/Satoshi-VariableItalic.woff2",
       weight: "300 900",
       style: "italic",
     },
@@ -23,12 +26,12 @@ const satoshi = localFont({
 const cormorant = localFont({
   src: [
     {
-      path: "../public/fonts/CormorantGaramond-Variable.woff2",
+      path: "../../public/fonts/CormorantGaramond-Variable.woff2",
       weight: "300 700",
       style: "normal",
     },
     {
-      path: "../public/fonts/CormorantGaramond-VariableItalic.woff2",
+      path: "../../public/fonts/CormorantGaramond-VariableItalic.woff2",
       weight: "300 700",
       style: "italic",
     },
@@ -43,14 +46,21 @@ export const metadata: Metadata = {
     "Una brújula para lo que quieras encontrar. A compass for whatever you're looking for.",
 };
 
-export default function RootLayout({
+export function generateStaticParams() {
+  return LOCALES.map((locale) => ({ locale }));
+}
+
+export default async function LocaleLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+  params,
+}: LayoutProps<"/[locale]">) {
+  const { locale } = await params;
+
+  if (!isLocale(locale)) notFound();
+
   return (
     <html
-      lang="es"
+      lang={locale}
       data-theme="light"
       className={`${satoshi.variable} ${cormorant.variable} h-full`}
     >
