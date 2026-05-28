@@ -77,7 +77,7 @@ function isIOS(): boolean {
   return typeof ctor.requestPermission === "function";
 }
 
-function readHeading(event: IOSDeviceOrientationEvent): number | null {
+function readDeviceTopHeading(event: IOSDeviceOrientationEvent): number | null {
   if (typeof event.webkitCompassHeading === "number") {
     return event.webkitCompassHeading;
   }
@@ -85,6 +85,30 @@ function readHeading(event: IOSDeviceOrientationEvent): number | null {
     return (FULL_CIRCLE_DEGREES - event.alpha) % FULL_CIRCLE_DEGREES;
   }
   return null;
+}
+
+// The deviceorientation values describe the device's physical top edge. The
+// rendered viewport is rotated by screen.orientation.angle, so the heading must
+// be shifted by that angle to track screen-up. window.orientation is the
+// deprecated fallback and uses the opposite sign for landscape, hence negated.
+function readScreenOrientationAngle(): number {
+  if (typeof window === "undefined") return 0;
+  const angle = window.screen?.orientation?.angle;
+  if (typeof angle === "number") return angle;
+  const legacy = (window as { orientation?: number }).orientation;
+  if (typeof legacy === "number") {
+    return (FULL_CIRCLE_DEGREES - legacy) % FULL_CIRCLE_DEGREES;
+  }
+  return 0;
+}
+
+function readHeading(event: IOSDeviceOrientationEvent): number | null {
+  const deviceTop = readDeviceTopHeading(event);
+  if (deviceTop === null) return null;
+  return (
+    (deviceTop - readScreenOrientationAngle() + FULL_CIRCLE_DEGREES) %
+    FULL_CIRCLE_DEGREES
+  );
 }
 
 function readAccuracy(event: IOSDeviceOrientationEvent): number | null {
