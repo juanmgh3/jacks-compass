@@ -1,7 +1,14 @@
 {
   "brand": {},
   "onboarding": {},
-  "search": {},
+  "search": {
+    "inputPlaceholder": "[COPY: search-input-placeholder]",
+    "searching": "[COPY: searching]",
+    "foundHeading": "[COPY: found-heading]",
+    "unrecognized": "[COPY: unrecognized]",
+    "emptyOutOfRange": "[COPY: empty-out-of-range]",
+    "connectionError": "[COPY: connection-error]"
+  },
   "compass": {
     "degradedHint": "[COPY: degraded-compass-hint]"
   },
@@ -9,11 +16,6 @@
   "detail": {},
   "settings": {},
   "loading": {},
-  "errors": {
-    "unrecognizedWish": "[COPY: unrecognized-wish]",
-    "noResults": "[COPY: no-results]",
-    "connectionError": "[COPY: connection-error]"
-  },
   "permissions": {
     "locating": {
       "primary": "[COPY: locating]",

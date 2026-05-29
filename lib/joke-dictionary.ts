@@ -1,64 +1,40 @@
-export type OSMTag = { key: string; value: string };
+import { type CategoryId } from "./categories";
+import { normalizeTerm } from "./normalize-term";
 
 export type WishTranslation =
-  | { status: "recognized"; conceptId: string; tags: OSMTag[] }
+  | { status: "recognized"; conceptId: string; categoryIds: CategoryId[] }
   | { status: "unrecognized" };
 
 type StaticConcept = {
   id: string;
   kind: "static";
   synonyms: string[];
-  tags: OSMTag[];
+  categoryIds: CategoryId[];
 };
 
 type TimedConcept = {
   id: string;
   kind: "timed";
   synonyms: string[];
-  resolve: (now: Date) => OSMTag[];
+  resolve: (now: Date) => CategoryId[];
 };
 
 type Concept = StaticConcept | TimedConcept;
 
-const PUERTO_BANDS: { from: number; to: number; tags: OSMTag[] }[] = [
-  {
-    from: 0,
-    to: 6,
-    tags: [
-      { key: "tourism", value: "hotel" },
-      { key: "shop", value: "convenience" },
-    ],
-  },
-  {
-    from: 6,
-    to: 12,
-    tags: [{ key: "amenity", value: "cafe" }],
-  },
-  {
-    from: 12,
-    to: 20,
-    tags: [
-      { key: "leisure", value: "park" },
-      { key: "place", value: "square" },
-    ],
-  },
-  {
-    from: 20,
-    to: 24,
-    tags: [
-      { key: "amenity", value: "bar" },
-      { key: "amenity", value: "pub" },
-    ],
-  },
+const PUERTO_BANDS: { from: number; to: number; categoryIds: CategoryId[] }[] = [
+  { from: 0, to: 6, categoryIds: ["hotel", "convenience"] },
+  { from: 6, to: 12, categoryIds: ["cafe"] },
+  { from: 12, to: 20, categoryIds: ["park", "square"] },
+  { from: 20, to: 24, categoryIds: ["bar"] },
 ];
 
-function resolvePuertoTags(now: Date): OSMTag[] {
+function resolvePuertoCategories(now: Date): CategoryId[] {
   const hour = now.getHours();
   const band = PUERTO_BANDS.find((b) => hour >= b.from && hour < b.to);
   if (!band) {
     throw new Error(`No puerto band covers hour ${hour}`);
   }
-  return band.tags;
+  return band.categoryIds;
 }
 
 const CONCEPTS: readonly Concept[] = [
@@ -66,40 +42,25 @@ const CONCEPTS: readonly Concept[] = [
     id: "amor",
     kind: "static",
     synonyms: ["amor", "love", "cariño", "pareja", "romance"],
-    tags: [
-      { key: "amenity", value: "bar" },
-      { key: "amenity", value: "pub" },
-      { key: "shop", value: "wine" },
-      { key: "shop", value: "alcohol" },
-    ],
+    categoryIds: ["bar", "wine", "liquor"],
   },
   {
     id: "venganza",
     kind: "static",
     synonyms: ["venganza", "revenge", "rencor"],
-    tags: [
-      { key: "shop", value: "hardware" },
-      { key: "shop", value: "doityourself" },
-    ],
+    categoryIds: ["hardware"],
   },
   {
     id: "felicidad",
     kind: "static",
     synonyms: ["felicidad", "happiness", "alegría", "joy"],
-    tags: [
-      { key: "amenity", value: "ice_cream" },
-      { key: "shop", value: "ice_cream" },
-      { key: "amenity", value: "bar" },
-    ],
+    categoryIds: ["ice_cream", "bar"],
   },
   {
     id: "respuestas",
     kind: "static",
     synonyms: ["respuestas", "answers", "verdad", "truth", "sentido"],
-    tags: [
-      { key: "shop", value: "books" },
-      { key: "amenity", value: "place_of_worship" },
-    ],
+    categoryIds: ["bookshop", "church"],
   },
   {
     id: "puerto",
@@ -115,18 +76,9 @@ const CONCEPTS: readonly Concept[] = [
       "volver a casa",
       "back home",
     ],
-    resolve: resolvePuertoTags,
+    resolve: resolvePuertoCategories,
   },
 ];
-
-function normalize(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .trim()
-    .replace(/\s+/g, " ");
-}
 
 type Indexes = {
   wordIndex: Map<string, string>;
@@ -140,7 +92,7 @@ function buildIndexes(concepts: readonly Concept[]): Indexes {
 
   for (const concept of concepts) {
     for (const raw of concept.synonyms) {
-      const normalized = normalize(raw);
+      const normalized = normalizeTerm(raw);
       if (!normalized) {
         throw new Error(
           `Joke dictionary error: empty synonym in concept "${concept.id}"`,
@@ -189,8 +141,8 @@ const { wordIndex: WORD_INDEX, phraseIndex: PHRASE_INDEX } =
 
 const CONCEPT_BY_ID = new Map(CONCEPTS.map((c) => [c.id, c]));
 
-function tagsForConcept(concept: Concept, now: Date): OSMTag[] {
-  return concept.kind === "static" ? concept.tags : concept.resolve(now);
+function categoriesForConcept(concept: Concept, now: Date): CategoryId[] {
+  return concept.kind === "static" ? concept.categoryIds : concept.resolve(now);
 }
 
 function containsPhrase(normalizedInput: string, phrase: string): boolean {
@@ -201,7 +153,7 @@ export function translateWish(
   input: string,
   now: Date = new Date(),
 ): WishTranslation {
-  const normalized = normalize(input);
+  const normalized = normalizeTerm(input);
   if (!normalized) {
     return { status: "unrecognized" };
   }
@@ -213,7 +165,7 @@ export function translateWish(
       return {
         status: "recognized",
         conceptId,
-        tags: tagsForConcept(concept, now),
+        categoryIds: categoriesForConcept(concept, now),
       };
     }
   }
@@ -227,7 +179,7 @@ export function translateWish(
     return {
       status: "recognized",
       conceptId,
-      tags: tagsForConcept(concept, now),
+      categoryIds: categoriesForConcept(concept, now),
     };
   }
 

@@ -14,12 +14,14 @@ type LiveCompassProps = {
   size?: number | string;
   degradedHint?: string;
   destination?: Coordinates | null;
+  confused?: boolean;
 };
 
 export function LiveCompass({
   size,
   degradedHint,
   destination = null,
+  confused = false,
 }: LiveCompassProps) {
   const { heading } = useDeviceOrientation();
   const { coords } = useGeolocation();
@@ -39,10 +41,18 @@ export function LiveCompass({
       : null;
   const needleAngle = useContinuousAngle(needleTarget);
 
-  // The lock eases the needle from rest to the first acquired bearing once; the
-  // transition is dropped on settle so live tracking updates the angle directly
-  // instead of lagging behind every reading.
+  // The lock eases the needle from its current angle to a freshly acquired
+  // bearing once — the settle is the "found it" moment — then live tracking
+  // updates the angle directly instead of lagging behind every reading. Each
+  // new destination re-arms the one-shot lock. Adjust-state-during-render (the
+  // same pattern useContinuousAngle uses) rather than an effect.
   const [needleSettled, setNeedleSettled] = useState(false);
+  const [lockedDestination, setLockedDestination] =
+    useState<Coordinates | null>(null);
+  if (destination !== lockedDestination) {
+    setLockedDestination(destination);
+    if (destination !== null) setNeedleSettled(false);
+  }
 
   return (
     <Compass
@@ -51,6 +61,7 @@ export function LiveCompass({
       needleAngle={needleAngle}
       animateNeedle={!needleSettled}
       onNeedleSettled={() => setNeedleSettled(true)}
+      spin={confused}
       degradedHint={degradedHint}
     />
   );

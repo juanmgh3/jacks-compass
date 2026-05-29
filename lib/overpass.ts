@@ -1,6 +1,6 @@
 import { haversineDistance, type Coordinates } from "./bearing";
+import { type TagFilter } from "./categories";
 import { cacheGet, cacheSet } from "./overpass-cache";
-import { type OSMTag } from "./joke-dictionary";
 
 export type OverpassCandidate = {
   lat: number;
@@ -36,14 +36,28 @@ const OVERPASS_USER_AGENT = "jacks-compass/0.1.0";
 
 const inFlight = new Map<string, Promise<OverpassResult>>();
 
-export function cacheKey(tags: OSMTag[], origin: Coordinates): string {
-  const tagsCanonical = tags
-    .map((t) => `${t.key}=${t.value}`)
+// Order-independent string identity for a filter set: predicates within a
+// filter are AND-ed (sorted, joined with "+"), filters are OR-ed (sorted,
+// joined with ","). Shared by the cache key and the search hook's dedup check.
+export function canonicalFilters(filters: readonly TagFilter[]): string {
+  return filters
+    .map((filter) =>
+      filter
+        .map((tag) => `${tag.key}=${tag.value}`)
+        .sort()
+        .join("+"),
+    )
     .sort()
     .join(",");
+}
+
+export function cacheKey(
+  filters: readonly TagFilter[],
+  origin: Coordinates,
+): string {
   const latCell = origin.lat.toFixed(GEO_CELL_DECIMALS);
   const lonCell = origin.lon.toFixed(GEO_CELL_DECIMALS);
-  return `${tagsCanonical}@${latCell},${lonCell}`;
+  return `${canonicalFilters(filters)}@${latCell},${lonCell}`;
 }
 
 function escapeOverpassLiteral(s: string): string {
@@ -51,19 +65,25 @@ function escapeOverpassLiteral(s: string): string {
 }
 
 export function buildOverpassQuery(
-  tags: OSMTag[],
+  filters: readonly TagFilter[],
   origin: Coordinates,
   radiusMeters: number,
 ): string {
   const lat = origin.lat.toFixed(7);
   const lon = origin.lon.toFixed(7);
   const clauses: string[] = [];
-  for (const tag of tags) {
-    const k = escapeOverpassLiteral(tag.key);
-    const v = escapeOverpassLiteral(tag.value);
+  for (const filter of filters) {
+    // A filter's predicates are AND-ed by chaining bracket selectors on one
+    // element clause (e.g. ["amenity"="place_of_worship"]["religion"="christian"]).
+    const predicates = filter
+      .map(
+        (tag) =>
+          `["${escapeOverpassLiteral(tag.key)}"="${escapeOverpassLiteral(tag.value)}"]`,
+      )
+      .join("");
     for (const type of ["node", "way", "relation"] as const) {
       clauses.push(
-        `  ${type}["${k}"="${v}"](around:${radiusMeters},${lat},${lon});`,
+        `  ${type}${predicates}(around:${radiusMeters},${lat},${lon});`,
       );
     }
   }
@@ -197,12 +217,12 @@ async function fetchWithFallback(
 }
 
 async function runLadder(
-  tags: OSMTag[],
+  filters: readonly TagFilter[],
   origin: Coordinates,
   signal?: AbortSignal,
 ): Promise<OverpassResult> {
   for (const radius of RADIUS_LADDER_METERS) {
-    const ql = buildOverpassQuery(tags, origin, radius);
+    const ql = buildOverpassQuery(filters, origin, radius);
     let json: unknown;
     try {
       json = await fetchWithFallback(ql, signal);
@@ -220,12 +240,12 @@ async function runLadder(
 }
 
 export function searchOverpass(params: {
-  tags: OSMTag[];
+  filters: readonly TagFilter[];
   origin: Coordinates;
   signal?: AbortSignal;
 }): Promise<OverpassResult> {
-  const { tags, origin, signal } = params;
-  const key = cacheKey(tags, origin);
+  const { filters, origin, signal } = params;
+  const key = cacheKey(filters, origin);
 
   const existing = inFlight.get(key);
   if (existing) return existing;
@@ -234,7 +254,7 @@ export function searchOverpass(params: {
     const cached = await cacheGet(key);
     if (cached) return cached.result;
 
-    const result = await runLadder(tags, origin, signal);
+    const result = await runLadder(filters, origin, signal);
     if (result.status !== "connection-error") {
       await cacheSet(key, result);
     }

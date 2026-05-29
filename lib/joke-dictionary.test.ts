@@ -9,7 +9,7 @@ function expectRecognized(input: string, conceptId: string, now = FIXED_NOON) {
   expect(result.status).toBe("recognized");
   if (result.status === "recognized") {
     expect(result.conceptId).toBe(conceptId);
-    expect(result.tags.length).toBeGreaterThan(0);
+    expect(result.categoryIds.length).toBeGreaterThan(0);
   }
 }
 
@@ -67,16 +67,11 @@ describe("translateWish — seed concepts", () => {
     expectRecognized("volver", "puerto");
   });
 
-  it("returns the static tags for amor verbatim", () => {
+  it("returns the category ids for amor", () => {
     const result = translateWish("amor", FIXED_NOON);
     expect(result.status).toBe("recognized");
     if (result.status !== "recognized") return;
-    expect(result.tags).toEqual([
-      { key: "amenity", value: "bar" },
-      { key: "amenity", value: "pub" },
-      { key: "shop", value: "wine" },
-      { key: "shop", value: "alcohol" },
-    ]);
+    expect(result.categoryIds).toEqual(["bar", "wine", "liquor"]);
   });
 });
 
@@ -111,52 +106,34 @@ describe("translateWish — unrecognized inputs", () => {
 });
 
 describe("translateWish — puerto time bands", () => {
-  function tagsAt(hour: number, minute = 0): { key: string; value: string }[] {
+  function categoriesAt(hour: number, minute = 0): string[] {
     const result = translateWish(
       "puerto",
       new Date(2026, 0, 1, hour, minute, 0),
     );
     expect(result.status).toBe("recognized");
     if (result.status !== "recognized") return [];
-    return result.tags;
+    return result.categoryIds;
   }
 
   it("madrugada [00:00, 06:00) → hotel + convenience", () => {
-    expect(tagsAt(0)).toEqual([
-      { key: "tourism", value: "hotel" },
-      { key: "shop", value: "convenience" },
-    ]);
-    expect(tagsAt(5, 59)).toEqual([
-      { key: "tourism", value: "hotel" },
-      { key: "shop", value: "convenience" },
-    ]);
+    expect(categoriesAt(0)).toEqual(["hotel", "convenience"]);
+    expect(categoriesAt(5, 59)).toEqual(["hotel", "convenience"]);
   });
 
   it("mañana [06:00, 12:00) → cafe", () => {
-    expect(tagsAt(6)).toEqual([{ key: "amenity", value: "cafe" }]);
-    expect(tagsAt(11, 59)).toEqual([{ key: "amenity", value: "cafe" }]);
+    expect(categoriesAt(6)).toEqual(["cafe"]);
+    expect(categoriesAt(11, 59)).toEqual(["cafe"]);
   });
 
   it("tarde [12:00, 20:00) → park + square", () => {
-    expect(tagsAt(12)).toEqual([
-      { key: "leisure", value: "park" },
-      { key: "place", value: "square" },
-    ]);
-    expect(tagsAt(19, 59)).toEqual([
-      { key: "leisure", value: "park" },
-      { key: "place", value: "square" },
-    ]);
+    expect(categoriesAt(12)).toEqual(["park", "square"]);
+    expect(categoriesAt(19, 59)).toEqual(["park", "square"]);
   });
 
-  it("noche [20:00, 24:00) → bar + pub", () => {
-    expect(tagsAt(20)).toEqual([
-      { key: "amenity", value: "bar" },
-      { key: "amenity", value: "pub" },
-    ]);
-    expect(tagsAt(23, 59)).toEqual([
-      { key: "amenity", value: "bar" },
-      { key: "amenity", value: "pub" },
-    ]);
+  it("noche [20:00, 24:00) → bar", () => {
+    expect(categoriesAt(20)).toEqual(["bar"]);
+    expect(categoriesAt(23, 59)).toEqual(["bar"]);
   });
 });
 

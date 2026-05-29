@@ -9,7 +9,7 @@ import {
 } from "vitest";
 
 import { type Coordinates } from "./bearing";
-import { type OSMTag } from "./joke-dictionary";
+import { type OSMTag } from "./categories";
 import {
   buildOverpassQuery,
   cacheKey,
@@ -50,8 +50,12 @@ afterEach(() => {
 });
 
 describe("buildOverpassQuery", () => {
-  it("emits header, union of node/way/relation per tag, and out center", () => {
-    const ql = buildOverpassQuery([BAR, { key: "shop", value: "wine" }], GRANADA, 1000);
+  it("emits header, union of node/way/relation per filter, and out center", () => {
+    const ql = buildOverpassQuery(
+      [[BAR], [{ key: "shop", value: "wine" }]],
+      GRANADA,
+      1000,
+    );
 
     expect(ql).toContain("[out:json][timeout:25];");
     expect(ql.trim().endsWith("out center;")).toBe(true);
@@ -68,8 +72,27 @@ describe("buildOverpassQuery", () => {
     expect(ql).toMatch(/node\["shop"="wine"\]\(around:1000,/);
   });
 
+  it("emits a conjunctive filter as one clause per element type, for node/way/relation", () => {
+    const ql = buildOverpassQuery(
+      [
+        [
+          { key: "amenity", value: "place_of_worship" },
+          { key: "religion", value: "christian" },
+        ],
+      ],
+      GRANADA,
+      1000,
+    );
+    for (const type of ["node", "way", "relation"]) {
+      expect(ql).toContain(
+        `${type}["amenity"="place_of_worship"]["religion"="christian"](around:1000,`,
+      );
+    }
+    expect(ql.trim().endsWith("out center;")).toBe(true);
+  });
+
   it("threads the radius value through every clause", () => {
-    const ql = buildOverpassQuery([BAR], GRANADA, 9000);
+    const ql = buildOverpassQuery([[BAR]], GRANADA, 9000);
     expect(ql).toContain("around:9000,");
     expect(ql).not.toContain("around:1000,");
   });
@@ -160,19 +183,21 @@ describe("parseOverpassResponse", () => {
 });
 
 describe("cacheKey", () => {
-  it("canonicalizes tag order", () => {
-    expect(cacheKey([BAR, PUB], GRANADA)).toBe(cacheKey([PUB, BAR], GRANADA));
+  it("canonicalizes filter order", () => {
+    expect(cacheKey([[BAR], [PUB]], GRANADA)).toBe(
+      cacheKey([[PUB], [BAR]], GRANADA),
+    );
   });
 
   it("collapses origins that differ only past the 3rd decimal", () => {
-    const a = cacheKey([BAR], { lat: 37.1771, lon: -3.5986 });
-    const b = cacheKey([BAR], { lat: 37.1774, lon: -3.5986 });
+    const a = cacheKey([[BAR]], { lat: 37.1771, lon: -3.5986 });
+    const b = cacheKey([[BAR]], { lat: 37.1774, lon: -3.5986 });
     expect(a).toBe(b);
   });
 
   it("separates origins that differ in the 3rd decimal", () => {
-    const a = cacheKey([BAR], { lat: 37.177, lon: -3.5986 });
-    const b = cacheKey([BAR], { lat: 37.178, lon: -3.5986 });
+    const a = cacheKey([[BAR]], { lat: 37.177, lon: -3.5986 });
+    const b = cacheKey([[BAR]], { lat: 37.178, lon: -3.5986 });
     expect(a).not.toBe(b);
   });
 });
@@ -188,7 +213,7 @@ describe("searchOverpass — happy path", () => {
     fetchMock.mockResolvedValueOnce(jsonOk({ elements }));
 
     const result = await searchOverpass({
-      tags: [{ key: "happy-path", value: "sort" }],
+      filters: [[{ key: "happy-path", value: "sort" }]],
       origin: GRANADA,
     });
 
@@ -221,7 +246,7 @@ describe("searchOverpass — radius ladder", () => {
       );
 
     const result = await searchOverpass({
-      tags: [{ key: "ladder", value: "expand" }],
+      filters: [[{ key: "ladder", value: "expand" }]],
       origin: GRANADA,
     });
 
@@ -242,7 +267,7 @@ describe("searchOverpass — radius ladder", () => {
     }
 
     const result = await searchOverpass({
-      tags: [{ key: "ladder", value: "exhaust" }],
+      filters: [[{ key: "ladder", value: "exhaust" }]],
       origin: GRANADA,
     });
 
@@ -261,7 +286,7 @@ describe("searchOverpass — connection error", () => {
       .mockRejectedValueOnce(new TypeError("secondary down"));
 
     const result = await searchOverpass({
-      tags: [{ key: "connection", value: "fail" }],
+      filters: [[{ key: "connection", value: "fail" }]],
       origin: GRANADA,
     });
 
@@ -292,7 +317,7 @@ describe("searchOverpass — cache", () => {
     vi.mocked(cacheGet).mockResolvedValueOnce(cached);
 
     const result = await searchOverpass({
-      tags: [{ key: "cache", value: "hit" }],
+      filters: [[{ key: "cache", value: "hit" }]],
       origin: GRANADA,
     });
 
@@ -318,7 +343,7 @@ describe("searchOverpass — in-flight dedup", () => {
     );
 
     const args = {
-      tags: [{ key: "dedup", value: "test" }],
+      filters: [[{ key: "dedup", value: "test" }]],
       origin: GRANADA,
     };
     const p1 = searchOverpass(args);

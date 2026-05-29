@@ -83,6 +83,7 @@ type CompassProps = {
   needleAngle?: number;
   animateNeedle?: boolean;
   onNeedleSettled?: () => void;
+  spin?: boolean;
   degraded?: boolean;
   degradedHint?: string;
 };
@@ -93,6 +94,7 @@ export function Compass({
   needleAngle = DEFAULT_NEEDLE_ANGLE,
   animateNeedle = false,
   onNeedleSettled,
+  spin = false,
   degraded = false,
   degradedHint,
 }: CompassProps) {
@@ -177,7 +179,13 @@ export function Compass({
 
             <g
               transform={`rotate(${needleAngle})`}
-              className={animateNeedle ? "compass-needle-lock" : undefined}
+              className={
+                spin
+                  ? "compass-needle-spin"
+                  : animateNeedle
+                    ? "compass-needle-lock"
+                    : undefined
+              }
               onTransitionEnd={handleNeedleTransitionEnd}
             >
               <polygon points={NEEDLE_NORTH_POINTS} fill="var(--brass)" />

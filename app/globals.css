@@ -330,3 +330,32 @@ code, kbd, .mono {
     transition-property: none;
   }
 }
+
+/* ---------- Compass · unrecognized spin ----------
+   Placeholder gesture for a wish the compass can't read: one continuous
+   clockwise loop, linear and indefinite. fill-box centres the rotation on the
+   needle's own bounding box (symmetric about the hub), so it pivots on the dial
+   centre. Long-form properties per the Turbopack shorthand note. The distinct
+   "confused" character is animation-sub-step work, deferred. */
+@keyframes compass-needle-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.compass-needle-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: compass-needle-spin;
+  animation-duration: var(--dur-horizon);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compass-needle-spin {
+    animation-name: none;
+  }
+}
