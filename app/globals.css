@@ -313,3 +313,20 @@ code, kbd, .mono {
 
 [data-theme="dark"] .compass-tick-minor { stroke-opacity: 0.30; }
 [data-theme="dark"] .compass-tick-major { stroke-opacity: 0.55; }
+
+/* ---------- Compass · needle lock-on settle ----------
+   Present only while the needle is acquiring its target (LiveCompass drops the
+   class after the first settle), so the one-time rest → bearing move eases with
+   the lock-on curve while live tracking afterwards updates the transform
+   directly. Long-form properties per the Turbopack shorthand note. */
+.compass-needle-lock {
+  transition-property: transform;
+  transition-duration: var(--dur-considered);
+  transition-timing-function: var(--ease-compass);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compass-needle-lock {
+    transition-property: none;
+  }
+}

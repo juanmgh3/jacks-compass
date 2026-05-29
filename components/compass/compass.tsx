@@ -1,3 +1,5 @@
+import type { TransitionEvent } from "react";
+
 const VIEWBOX_SIZE = 152;
 const CENTER = 76;
 
@@ -79,6 +81,8 @@ type CompassProps = {
   size?: number | string;
   roseAngle?: number;
   needleAngle?: number;
+  animateNeedle?: boolean;
+  onNeedleSettled?: () => void;
   degraded?: boolean;
   degradedHint?: string;
 };
@@ -87,12 +91,20 @@ export function Compass({
   size = DEFAULT_SIZE,
   roseAngle = DEFAULT_ROSE_ANGLE,
   needleAngle = DEFAULT_NEEDLE_ANGLE,
+  animateNeedle = false,
+  onNeedleSettled,
   degraded = false,
   degradedHint,
 }: CompassProps) {
   const resolvedSize = typeof size === "number" ? `${size}px` : size;
   const effectiveRoseAngle = degraded ? 0 : roseAngle;
   const ticks = getTickAngles();
+
+  const handleNeedleTransitionEnd = (
+    event: TransitionEvent<SVGGElement>,
+  ): void => {
+    if (event.propertyName === "transform") onNeedleSettled?.();
+  };
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -163,7 +175,11 @@ export function Compass({
               })}
             </g>
 
-            <g transform={`rotate(${needleAngle})`}>
+            <g
+              transform={`rotate(${needleAngle})`}
+              className={animateNeedle ? "compass-needle-lock" : undefined}
+              onTransitionEnd={handleNeedleTransitionEnd}
+            >
               <polygon points={NEEDLE_NORTH_POINTS} fill="var(--brass)" />
               <polygon
                 points={NEEDLE_SOUTH_POINTS}

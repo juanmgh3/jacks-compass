@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { shortestRotation } from "./angles";
+import { relativeBearing, shortestRotation } from "./angles";
 
 describe("shortestRotation", () => {
   it("returns 0 for identical angles", () => {
@@ -29,5 +29,33 @@ describe("shortestRotation", () => {
 
   it("handles a negative starting angle", () => {
     expect(shortestRotation(-10, 10)).toBe(20);
+  });
+});
+
+describe("relativeBearing", () => {
+  it("points straight up when facing the bearing", () => {
+    expect(relativeBearing(0, 0)).toBe(0);
+    expect(relativeBearing(90, 90)).toBe(0);
+  });
+
+  it("swings left (270°) when the target is north and you face east", () => {
+    expect(relativeBearing(0, 90)).toBe(270);
+  });
+
+  it("swings right (90°) when the target is east and you face north", () => {
+    expect(relativeBearing(90, 0)).toBe(90);
+  });
+
+  it("points down-left for a southwest target while facing north", () => {
+    expect(relativeBearing(225, 0)).toBe(225);
+  });
+
+  it("wraps across the 0°/360° seam", () => {
+    expect(relativeBearing(10, 350)).toBe(20);
+    expect(relativeBearing(350, 10)).toBe(340);
+  });
+
+  it("normalizes a negative difference into [0, 360)", () => {
+    expect(relativeBearing(0, 10)).toBe(350);
   });
 });

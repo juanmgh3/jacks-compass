@@ -11,3 +11,14 @@ export function shortestRotation(fromDeg: number, toDeg: number): number {
     FULL_CIRCLE_DEGREES;
   return delta - HALF_CIRCLE_DEGREES;
 }
+
+// The needle's on-screen angle in [0, 360): a destination's true-north bearing
+// rotated into the device frame. Facing the bearing (heading === bearing) points
+// the needle straight up (0); turning the phone right (heading grows) swings the
+// needle left, keeping it locked on the world target as the device rotates.
+export function relativeBearing(bearingDeg: number, headingDeg: number): number {
+  return (
+    (((bearingDeg - headingDeg) % FULL_CIRCLE_DEGREES) + FULL_CIRCLE_DEGREES) %
+    FULL_CIRCLE_DEGREES
+  );
+}
