@@ -55,3 +55,6 @@ certificates
 
 # Local Overpass probe scripts (dev diagnostics, never committed)
 scripts/probe-*.ts
+
+# Playwright MCP walk logs (dev verification artifacts, never committed)
+.playwright-mcp/

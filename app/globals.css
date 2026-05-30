@@ -359,3 +359,54 @@ code, kbd, .mono {
     animation-name: none;
   }
 }
+
+/* Search · foil tap-to-reveal.
+   The POI name hides behind a brass foil until the explorer lifts it. The
+   cover is a real <button>; the lift eases the name in once per destination
+   (ResultInfo re-covers on a fresh destination via adjust-state-during-render).
+   Long-form animation properties per the Turbopack shorthand note. */
+.result-foil {
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background-image: linear-gradient(
+    135deg,
+    var(--brass-soft) 0%,
+    var(--bg-overlay) 100%
+  );
+  color: var(--ink-secondary);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  transition-property: border-color, background-image;
+  transition-duration: var(--dur-quick);
+  transition-timing-function: var(--ease-out-soft);
+}
+.result-foil:hover,
+.result-foil:focus-visible {
+  border-color: var(--line-strong);
+}
+
+@keyframes result-foil-lift {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.result-foil-lift {
+  animation-name: result-foil-lift;
+  animation-duration: var(--dur-considered);
+  animation-timing-function: var(--ease-compass);
+  animation-fill-mode: both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-foil {
+    transition-property: none;
+  }
+  .result-foil-lift {
+    animation-name: none;
+  }
+}

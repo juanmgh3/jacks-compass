@@ -1,28 +1,34 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 
 import { LiveCompass } from "@/components/compass/live-compass";
+import { ResultInfo } from "@/components/compass/result-info";
+import { SearchCombobox } from "@/components/compass/search-combobox";
 import {
   SEARCH_STATE_COPY,
   useCompassSearch,
   type SearchCopy,
 } from "@/hooks/use-compass-search";
+import { useGeolocation } from "@/hooks/use-geolocation";
+import { type Locale } from "@/lib/i18n";
 
 type CompassSearchProps = {
   size?: number | string;
   degradedHint?: string;
+  locale: Locale;
   copy: SearchCopy;
 };
 
-export function CompassSearch({ size, degradedHint, copy }: CompassSearchProps) {
+export function CompassSearch({
+  size,
+  degradedHint,
+  locale,
+  copy,
+}: CompassSearchProps) {
   const { state, submit } = useCompassSearch();
+  const { coords } = useGeolocation();
   const [query, setQuery] = useState("");
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    submit(query);
-  };
 
   const destination = state.status === "found" ? state.destination : null;
   const confused = state.status === "unrecognized";
@@ -38,18 +44,28 @@ export function CompassSearch({ size, degradedHint, copy }: CompassSearchProps) 
         degradedHint={degradedHint}
       />
 
-      <form onSubmit={handleSubmit} className="w-full max-w-xs">
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={copy.inputPlaceholder}
-          aria-label={copy.inputPlaceholder}
-          className="w-full rounded-full border border-line bg-bg-elevated px-4 py-2 text-center text-ink outline-none focus:border-line-strong"
-        />
-      </form>
+      <SearchCombobox
+        value={query}
+        onChange={setQuery}
+        onSubmit={submit}
+        placeholder={copy.inputPlaceholder}
+        listboxLabel={copy.suggestionsLabel}
+      />
 
-      {statusCopy ? (
+      {state.status === "found" ? (
+        <div className="flex flex-col items-center gap-2">
+          <p className="text-center text-sm text-ink-secondary">
+            {copy.foundHeading}
+          </p>
+          <ResultInfo
+            destination={state.destination}
+            poiName={state.poiName}
+            origin={coords}
+            locale={locale}
+            copy={copy}
+          />
+        </div>
+      ) : statusCopy ? (
         <p className="text-center text-sm text-ink-secondary">{statusCopy}</p>
       ) : null}
     </div>

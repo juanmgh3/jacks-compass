@@ -17,6 +17,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       <CompassSearch
         size="min(70vw, 360px)"
         degradedHint={dict.compass.degradedHint}
+        locale={locale}
         copy={dict.search}
       />
     </main>

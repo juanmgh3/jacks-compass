@@ -33,6 +33,11 @@ export type SearchCopy = {
   unrecognized: string;
   emptyOutOfRange: string;
   connectionError: string;
+  suggestionsLabel: string;
+  revealHint: string;
+  revealLabel: string;
+  unnamedPoi: string;
+  distanceUnavailable: string;
 };
 
 // Every non-idle state maps to exactly one copy key; idle renders nothing.

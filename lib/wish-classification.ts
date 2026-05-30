@@ -17,7 +17,7 @@ export type Classification =
 // deliberately fall through to unrecognized. Joke-only categories (liquor,
 // ice_cream, hardware, wine, convenience, square) are intentionally absent: they
 // are reachable only through the joke dictionary.
-const LITERAL_KEYWORDS: Record<string, CategoryId> = {
+export const LITERAL_KEYWORDS: Record<string, CategoryId> = {
   bar: "bar",
   cafe: "cafe",
   coffee: "cafe",

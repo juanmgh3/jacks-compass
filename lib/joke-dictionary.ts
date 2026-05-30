@@ -185,3 +185,9 @@ export function translateWish(
 
   return { status: "unrecognized" };
 }
+
+// Display-form synonyms (accents preserved) for the autocomplete suggestion
+// list. The classifier re-normalizes on submit, so these round-trip cleanly.
+export function jokeSynonyms(): string[] {
+  return CONCEPTS.flatMap((concept) => concept.synonyms);
+}

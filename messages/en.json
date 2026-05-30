@@ -7,7 +7,12 @@
     "foundHeading": "[COPY: found-heading]",
     "unrecognized": "[COPY: unrecognized]",
     "emptyOutOfRange": "[COPY: empty-out-of-range]",
-    "connectionError": "[COPY: connection-error]"
+    "connectionError": "[COPY: connection-error]",
+    "suggestionsLabel": "[COPY: suggestions-listbox-label]",
+    "revealHint": "[COPY: tap-to-reveal-hint]",
+    "revealLabel": "[COPY: reveal-poi-name-label]",
+    "unnamedPoi": "[COPY: unnamed-poi]",
+    "distanceUnavailable": "[COPY: distance-unavailable]"
   },
   "compass": {
     "degradedHint": "[COPY: degraded-compass-hint]"
