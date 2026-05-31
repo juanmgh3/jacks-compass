@@ -4,30 +4,30 @@
   },
   "onboarding": {},
   "search": {
-    "inputPlaceholder": "What do you want most?",
+    "inputPlaceholder": "What does your heart point to?",
     "idleHint": "Name a place — or a longing.",
-    "searching": "Reading the wish…",
+    "searching": "The compass is listening…",
     "foundHeading": "Your heading",
-    "unrecognized": "The needle won't bite at that one. Name another wish.",
-    "emptyOutOfRange": "Whatever you're after lies beyond the chart. Sail closer.",
+    "unrecognized": "The needle doesn't fancy that one. Try another wish.",
+    "emptyOutOfRange": "That prize lies beyond the edge of the map. Sail closer.",
     "connectionError": "[COPY: connection-error]",
     "suggestionsLabel": "[COPY: suggestions-listbox-label]",
-    "revealHint": "Tap to see",
-    "revealLabel": "Reveal the destination's name",
+    "revealHint": "Tap to reveal",
+    "revealLabel": "Reveal the name of your destination",
     "unnamedPoi": "[COPY: unnamed-poi]",
     "distanceUnavailable": "[COPY: distance-unavailable]"
   },
   "compass": {
-    "degradedHint": "No north aboard this vessel — the needle still points true, but the turning's yours."
+    "degradedHint": "No north to trust — only the needle's mood. Turn yourself about."
   },
   "calibration": {
     "prompt": {
-      "title": "The needle's a touch seasick.",
-      "body": "Trace a slow figure-eight in the air — three loops, and she finds her feet.",
+      "title": "The needle's lost her manners.",
+      "body": "Trace a slow figure-eight in the air — three loops, and she'll find her feet.",
       "dismiss": "Got it"
     },
     "trigger": {
-      "label": "Recalibrate the compass"
+      "label": "Steady the compass"
     }
   },
   "list": {},

@@ -4,30 +4,30 @@
   },
   "onboarding": {},
   "search": {
-    "inputPlaceholder": "¿Qué es lo que más quieres?",
-    "idleHint": "Nombra un lugar — o un anhelo.",
-    "searching": "Leyendo el deseo…",
+    "inputPlaceholder": "¿Hacia dónde apunta tu corazón?",
+    "idleHint": "Nombra un lugar — o un deseo.",
+    "searching": "La brújula está escuchando…",
     "foundHeading": "Tu rumbo",
-    "unrecognized": "La aguja no pica con ese. Prueba con otro deseo.",
-    "emptyOutOfRange": "Lo que buscas queda fuera de la carta. Acércate.",
+    "unrecognized": "A la aguja no le convence ese deseo. Prueba otro.",
+    "emptyOutOfRange": "Ese tesoro queda más allá del mapa. Acércate.",
     "connectionError": "[COPY: connection-error]",
     "suggestionsLabel": "[COPY: suggestions-listbox-label]",
-    "revealHint": "Toca para ver",
+    "revealHint": "Toca para revelar",
     "revealLabel": "Revelar el nombre del destino",
     "unnamedPoi": "[COPY: unnamed-poi]",
     "distanceUnavailable": "[COPY: distance-unavailable]"
   },
   "compass": {
-    "degradedHint": "Sin norte a bordo — la aguja sigue apuntando de fiar, pero girar te toca a ti."
+    "degradedHint": "No hay norte fiable, solo el capricho de la aguja. Date una vuelta."
   },
   "calibration": {
     "prompt": {
-      "title": "La aguja está algo mareada.",
-      "body": "Dibuja un ocho lento en el aire — tres vueltas, y recupera el equilibrio.",
+      "title": "La aguja ha perdido los modales.",
+      "body": "Dibuja un ocho lento en el aire: tres vueltas, y recuperará el equilibrio.",
       "dismiss": "Entendido"
     },
     "trigger": {
-      "label": "Recalibrar la brújula"
+      "label": "Enderezar la brújula"
     }
   },
   "list": {},
