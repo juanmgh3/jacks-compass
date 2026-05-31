@@ -4,30 +4,30 @@
   },
   "onboarding": {},
   "search": {
-    "inputPlaceholder": "[COPY: search-input-placeholder]",
-    "idleHint": "[COPY: idle-hint]",
-    "searching": "[COPY: searching]",
-    "foundHeading": "[COPY: found-heading]",
-    "unrecognized": "[COPY: unrecognized]",
-    "emptyOutOfRange": "[COPY: empty-out-of-range]",
+    "inputPlaceholder": "¿Qué es lo que más quieres?",
+    "idleHint": "Nombra un lugar — o un anhelo.",
+    "searching": "Leyendo el deseo…",
+    "foundHeading": "Tu rumbo",
+    "unrecognized": "La aguja no pica con ese. Prueba con otro deseo.",
+    "emptyOutOfRange": "Lo que buscas queda fuera de la carta. Acércate.",
     "connectionError": "[COPY: connection-error]",
     "suggestionsLabel": "[COPY: suggestions-listbox-label]",
-    "revealHint": "[COPY: tap-to-reveal-hint]",
-    "revealLabel": "[COPY: reveal-poi-name-label]",
+    "revealHint": "Toca para ver",
+    "revealLabel": "Revelar el nombre del destino",
     "unnamedPoi": "[COPY: unnamed-poi]",
     "distanceUnavailable": "[COPY: distance-unavailable]"
   },
   "compass": {
-    "degradedHint": "[COPY: degraded-compass-hint]"
+    "degradedHint": "Sin norte a bordo — la aguja sigue apuntando de fiar, pero girar te toca a ti."
   },
   "calibration": {
     "prompt": {
-      "title": "[COPY: figure eight title]",
-      "body": "[COPY: figure eight body]",
-      "dismiss": "[COPY: got it]"
+      "title": "La aguja está algo mareada.",
+      "body": "Dibuja un ocho lento en el aire — tres vueltas, y recupera el equilibrio.",
+      "dismiss": "Entendido"
     },
     "trigger": {
-      "label": "[COPY: recalibrate]"
+      "label": "Recalibrar la brújula"
     }
   },
   "list": {},

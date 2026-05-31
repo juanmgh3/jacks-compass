@@ -4,30 +4,30 @@
   },
   "onboarding": {},
   "search": {
-    "inputPlaceholder": "[COPY: search-input-placeholder]",
-    "idleHint": "[COPY: idle-hint]",
-    "searching": "[COPY: searching]",
-    "foundHeading": "[COPY: found-heading]",
-    "unrecognized": "[COPY: unrecognized]",
-    "emptyOutOfRange": "[COPY: empty-out-of-range]",
+    "inputPlaceholder": "What do you want most?",
+    "idleHint": "Name a place — or a longing.",
+    "searching": "Reading the wish…",
+    "foundHeading": "Your heading",
+    "unrecognized": "The needle won't bite at that one. Name another wish.",
+    "emptyOutOfRange": "Whatever you're after lies beyond the chart. Sail closer.",
     "connectionError": "[COPY: connection-error]",
     "suggestionsLabel": "[COPY: suggestions-listbox-label]",
-    "revealHint": "[COPY: tap-to-reveal-hint]",
-    "revealLabel": "[COPY: reveal-poi-name-label]",
+    "revealHint": "Tap to see",
+    "revealLabel": "Reveal the destination's name",
     "unnamedPoi": "[COPY: unnamed-poi]",
     "distanceUnavailable": "[COPY: distance-unavailable]"
   },
   "compass": {
-    "degradedHint": "[COPY: degraded-compass-hint]"
+    "degradedHint": "No north aboard this vessel — the needle still points true, but the turning's yours."
   },
   "calibration": {
     "prompt": {
-      "title": "[COPY: figure eight title]",
-      "body": "[COPY: figure eight body]",
-      "dismiss": "[COPY: got it]"
+      "title": "The needle's a touch seasick.",
+      "body": "Trace a slow figure-eight in the air — three loops, and she finds her feet.",
+      "dismiss": "Got it"
     },
     "trigger": {
-      "label": "[COPY: recalibrate]"
+      "label": "Recalibrate the compass"
     }
   },
   "list": {},
