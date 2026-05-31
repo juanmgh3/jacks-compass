@@ -42,6 +42,29 @@
 
   --horizon: linear-gradient(180deg, #FAF8F5 0%, #F2EEE6 60%, #EAE2D2 100%);
 
+  /* Dial material light model — form-and-light values for the machined bezel,
+     recessed face and rombo shadow. Not DS color tokens; local to the compass. */
+  --mtl-top:       #F7F2EA;
+  --mtl-mid:       #E6DCCC;
+  --mtl-bot:       #CDC2AF;
+  --mtl-edge:      rgba(10, 14, 20, 0.30);
+  --mtl-spec:      rgba(255, 255, 255, 0.92);
+  --mtl-bevel-a:   rgba(10, 14, 20, 0.20);
+  --mtl-bevel-b:   rgba(255, 255, 255, 0.55);
+  --groove-hi:     rgba(255, 255, 255, 0.70);
+  --groove-lo:     rgba(10, 14, 20, 0.13);
+  --face-c:        #ECE6DB;
+  --face-edge:     #DCD3C3;
+  --face-rim:      rgba(10, 14, 20, 0.16);
+  --needle-shadow: rgba(10, 14, 20, 0.34);
+  --cardinal-sub:  #6F6A61;
+
+  /* Resting tick opacity floors — single source of truth for both the CSS belt
+     and the reactive halo (use-compass-reactive reads these via getComputedStyle
+     so the lit lerp starts from the same floor the un-lit belt rests at). */
+  --tick-minor-floor: 0.45;
+  --tick-major-floor: 0.8;
+
   color-scheme: light;
 }
 
@@ -74,6 +97,26 @@
                      0 24px 48px -16px rgba(0, 0, 0, 0.6);
 
   --horizon: linear-gradient(180deg, #0B1418 0%, #0F1A20 55%, #14242B 100%);
+
+  /* Dial material light model — dark theme. Brass + north-red anchors survive
+     across both modes (set in the color block above); the metal cools to gunmetal. */
+  --mtl-top:       #283A44;
+  --mtl-mid:       #16242C;
+  --mtl-bot:       #0A1318;
+  --mtl-edge:      rgba(0, 0, 0, 0.72);
+  --mtl-spec:      rgba(255, 255, 255, 0.24);
+  --mtl-bevel-a:   rgba(0, 0, 0, 0.62);
+  --mtl-bevel-b:   rgba(255, 255, 255, 0.14);
+  --groove-hi:     rgba(255, 255, 255, 0.11);
+  --groove-lo:     rgba(0, 0, 0, 0.50);
+  --face-c:        #0F1D24;
+  --face-edge:     #081117;
+  --face-rim:      rgba(0, 0, 0, 0.55);
+  --needle-shadow: rgba(0, 0, 0, 0.62);
+  --cardinal-sub:  #B3ABA0;
+
+  --tick-minor-floor: 0.5;
+  --tick-major-floor: 0.85;
 
   color-scheme: dark;
 }
@@ -303,41 +346,39 @@ code, kbd, .mono {
   }
 }
 
-/* ---------- Compass · tick belt opacities ----------
-   Component-scoped rules (same level as .loader-puntas) rather than new
-   design tokens. The dual-mode opacity differential keeps the dial belt
-   readable without going so loud it competes with the needle.
-   Minor ticks (every 5°) sit beneath major ticks (every 30°). */
-.compass-tick-minor { stroke: var(--ink-secondary); stroke-opacity: 0.22; }
-.compass-tick-major { stroke: var(--ink-secondary); stroke-opacity: 0.45; }
+/* ---------- Compass · dial index (tick belt) ----------
+   Component-scoped rules (same level as .loader-puntas) rather than new design
+   tokens. Resting minor/major hierarchy: minor ticks (every 5°) sit beneath
+   major ticks (every 30°). The reactive layer (use-compass-reactive) lifts lit
+   ticks above these floors by writing inline style per frame — inline style
+   wins over these selectors, so the resting look here is the un-lit baseline. */
+.jc-tick-minor { stroke: var(--ink-tertiary); stroke-width: 0.8; stroke-opacity: var(--tick-minor-floor); }
+.jc-tick-major { stroke: var(--ink-secondary); stroke-width: 1.4; stroke-opacity: var(--tick-major-floor); }
 
-[data-theme="dark"] .compass-tick-minor { stroke-opacity: 0.30; }
-[data-theme="dark"] .compass-tick-major { stroke-opacity: 0.55; }
+/* ---------- Compass · machined bezel material ----------
+   Stroke colours for the fixed turned ring. Fills come from the gradient defs
+   in compass.tsx; these are the per-theme metal light/shadow lines. */
+.jc-bz-edge { stroke: var(--mtl-edge); }
+.jc-groove-hi { stroke: var(--groove-hi); }
+.jc-groove-lo { stroke: var(--groove-lo); }
+.jc-face-rim { stroke: var(--face-rim); }
 
-/* ---------- Compass · needle lock-on settle ----------
-   Present only while the needle is acquiring its target (LiveCompass drops the
-   class after the first settle), so the one-time rest → bearing move eases with
-   the lock-on curve while live tracking afterwards updates the transform
-   directly. Long-form properties per the Turbopack shorthand note. */
-.compass-needle-lock {
+#jc-rombo-shadow .jc-rombo-drop { flood-color: var(--needle-shadow); flood-opacity: 1; }
+
+/* ---------- Compass · needle motion ----------
+   In motion mode the rombo's transform is owned by use-compass-reactive's rAF
+   spring (direct attribute writes), so .jc-needle declares no transition. The
+   lock-on transition is the reduced-motion fallback only: the needle eases once
+   from rest to a freshly acquired bearing, then LiveCompass drops the class.
+   .jc-needle-spin is the unrecognized-wish gesture; while it runs the rAF yields
+   the transform to this animation. Long-form properties per the Turbopack note. */
+.jc-needle { transition-property: none; }
+.jc-needle-lock {
   transition-property: transform;
   transition-duration: var(--dur-considered);
   transition-timing-function: var(--ease-compass);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .compass-needle-lock {
-    transition-property: none;
-  }
-}
-
-/* ---------- Compass · unrecognized spin ----------
-   Placeholder gesture for a wish the compass can't read: one continuous
-   clockwise loop, linear and indefinite. fill-box centres the rotation on the
-   needle's own bounding box (symmetric about the hub), so it pivots on the dial
-   centre. Long-form properties per the Turbopack shorthand note. The distinct
-   "confused" character is animation-sub-step work, deferred. */
-@keyframes compass-needle-spin {
+@keyframes jc-needle-spin {
   from {
     transform: rotate(0deg);
   }
@@ -345,17 +386,20 @@ code, kbd, .mono {
     transform: rotate(360deg);
   }
 }
-.compass-needle-spin {
+.jc-needle-spin {
   transform-box: fill-box;
   transform-origin: center;
-  animation-name: compass-needle-spin;
+  animation-name: jc-needle-spin;
   animation-duration: var(--dur-horizon);
   animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .compass-needle-spin {
+  .jc-needle-lock {
+    transition-property: none;
+  }
+  .jc-needle-spin {
     animation-name: none;
   }
 }

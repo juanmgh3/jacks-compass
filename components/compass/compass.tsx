@@ -1,31 +1,100 @@
-import type { TransitionEvent } from "react";
+"use client";
 
-const VIEWBOX_SIZE = 152;
-const CENTER = 76;
+import { useEffect, useLayoutEffect, useRef } from "react";
+import type { CSSProperties, TransitionEvent } from "react";
 
-const TICK_OUTER_RADIUS = 70;
-const TICK_MINOR_INNER_RADIUS = 67;
-const TICK_MAJOR_INNER_RADIUS = 64;
+import {
+  SIGMA_OPACITY,
+  useCompassReactive,
+  type ReactiveTick,
+} from "@/hooks/use-compass-reactive";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { gaussian, wrap180 } from "@/lib/compass-reactive";
+
+// Single <svg> at viewBox 240, three concentric layers sharing centre (120,120):
+//   1. bezel  — FIXED turned-metal ring, lit from a fixed top light (never rotates).
+//   2. rose   — the rotating index: tick track + cardinals (carries roseAngle).
+//   3. needle — the floating brass rombo, spinning on its own centroid (needleAngle).
+// Geometry is HANDOFF.md §4, adopted verbatim — not reprojected from the old 152.
+
+const VB = 240;
+const C = 120;
+
+const BZ_OUT = 118; // bezel outer edge
+const BZ_IN = 95; // bezel inner wall / face rim
+const FACE_R = 94; // recessed face
+const TICK_OUT = 90; // tick track outer end (all ticks)
+const TICK_MINOR_IN = 85; // minor tick inner end (length 5)
+const TICK_MAJOR_IN = 81; // major tick inner end (length 9)
+const CARD_R = 71; // cardinal-letter centre radius
+const NEEDLE_H = 128; // rombo total height (tip ≈ r64, clear of the index)
+
 const TICK_STEP_DEGREES = 5;
 const MAJOR_TICK_DIVISOR = 30;
 const TOTAL_DEGREES = 360;
 const CARDINAL_ANGLES = new Set<number>([0, 90, 180, 270]);
 
-const CARDINAL_RADIUS = 58;
-const CARDINAL_FONT_FAMILY =
-  "var(--font-sans), system-ui, -apple-system, sans-serif";
-const CARDINAL_LETTER_SPACING = "0.14em";
+const CARDINAL_FONT_FAMILY = "var(--font-sans), system-ui, sans-serif";
+const CARDINAL_LETTER_SPACING = "0.12em";
 
-const NEEDLE_HALF_LENGTH = 52;
-const NEEDLE_BASE_HALF_WIDTH = 2.02;
-const NEEDLE_TIP_HALF_WIDTH = 0.6;
+// Bezel depth → light strength. Fixed (was a tuning slider in the handoff lab).
+const BEZEL_DEPTH = 6;
+const BEZEL_LIGHT = 0.35 + (Math.min(10, Math.max(1, BEZEL_DEPTH)) / 10) * 0.65;
+const GROOVE_FIRST = BZ_IN + 3;
+const GROOVE_LAST = BZ_OUT - 2;
+const GROOVE_STEP = 1.7;
 
-const HUB_RING_RADIUS = 6.45;
-const HUB_CORE_RADIUS = 4.85;
+// Reduced-motion static halo: the resting floor the brightness lerp climbs from.
+// Nominal (light-theme) values — near the needle the gaussian dominates, so the
+// small per-theme floor difference is imperceptible. The live rAF halo reads the
+// exact per-theme floor instead (use-compass-reactive).
+const NOMINAL_MINOR_FLOOR = 0.45;
+const NOMINAL_MAJOR_FLOOR = 0.8;
+const REDUCED_HALO_THRESHOLD = 0.02;
 
 const DEFAULT_SIZE = "100%";
 const DEFAULT_ROSE_ANGLE = 0;
-const DEFAULT_NEEDLE_ANGLE = 38;
+const DEFAULT_NEEDLE_ANGLE = 0;
+
+type TickDef = {
+  angle: number;
+  isMajor: boolean;
+  baseInner: number;
+};
+
+function buildTicks(): TickDef[] {
+  const ticks: TickDef[] = [];
+  for (let angle = 0; angle < TOTAL_DEGREES; angle += TICK_STEP_DEGREES) {
+    if (CARDINAL_ANGLES.has(angle)) continue;
+    const isMajor = angle % MAJOR_TICK_DIVISOR === 0;
+    ticks.push({
+      angle,
+      isMajor,
+      baseInner: isMajor ? TICK_MAJOR_IN : TICK_MINOR_IN,
+    });
+  }
+  return ticks;
+}
+
+const TICKS = buildTicks();
+const REACTIVE_TICKS: ReactiveTick[] = TICKS.map(
+  ({ angle, isMajor, baseInner }) => ({ localAngle: angle, isMajor, baseInner }),
+);
+
+type GrooveRing = {
+  radius: number;
+  highlight: boolean;
+};
+
+function buildGrooves(): GrooveRing[] {
+  const grooves: GrooveRing[] = [];
+  for (let radius = GROOVE_FIRST; radius <= GROOVE_LAST; radius += GROOVE_STEP) {
+    grooves.push({ radius, highlight: Math.round(radius) % 2 === 0 });
+  }
+  return grooves;
+}
+
+const GROOVES = buildGrooves();
 
 type Cardinal = {
   label: "N" | "E" | "S" | "W";
@@ -36,46 +105,158 @@ type Cardinal = {
 };
 
 const CARDINALS: ReadonlyArray<Cardinal> = [
-  { label: "N", angle: 0, fill: "var(--north)", fontSize: 12, fontWeight: 700 },
-  { label: "E", angle: 90, fill: "var(--ink-tertiary)", fontSize: 11, fontWeight: 500 },
-  { label: "S", angle: 180, fill: "var(--ink-tertiary)", fontSize: 11, fontWeight: 500 },
-  { label: "W", angle: 270, fill: "var(--ink-tertiary)", fontSize: 11, fontWeight: 500 },
+  { label: "N", angle: 0, fill: "var(--north)", fontSize: 13, fontWeight: 700 },
+  { label: "E", angle: 90, fill: "var(--cardinal-sub)", fontSize: 11, fontWeight: 600 },
+  { label: "S", angle: 180, fill: "var(--cardinal-sub)", fontSize: 11, fontWeight: 600 },
+  { label: "W", angle: 270, fill: "var(--cardinal-sub)", fontSize: 11, fontWeight: 600 },
 ];
 
-type TickAngles = {
-  minor: number[];
-  major: number[];
-};
-
-function getTickAngles(): TickAngles {
-  const minor: number[] = [];
-  const major: number[] = [];
-
-  for (let angle = 0; angle < TOTAL_DEGREES; angle += TICK_STEP_DEGREES) {
-    const isMajorCandidate = angle % MAJOR_TICK_DIVISOR === 0;
-    if (isMajorCandidate) {
-      if (!CARDINAL_ANGLES.has(angle)) major.push(angle);
-    } else {
-      minor.push(angle);
-    }
-  }
-
-  return { minor, major };
+// The ROMBO — transcribed verbatim from ROMBO-final.svg (faceted brass, one point
+// of the brand mark). Never mirrored, redrawn or retailed.
+function RomboArt() {
+  return (
+    <g>
+      <g transform="matrix(0.646359,0,0,-1.136713,351.144191,2203.532302)">
+        <path
+          d="M993.5,1263.89C1003.223,1191.422 1053.15,1164.676 1120.46,1157.699L993.5,1473.508C978.295,1402.915 959.463,1332.15 993.5,1263.89Z"
+          fill="rgb(205,149,35)"
+        />
+      </g>
+      <g transform="matrix(0.646359,0,0,-1.136713,351.144191,2396.950052)">
+        <path
+          d="M993.806,1202.058L1120.46,1327.855L993.5,1434.063C946.941,1358.537 952.018,1281.009 993.806,1202.058Z"
+          fill="rgb(214,163,59)"
+        />
+      </g>
+      <g transform="matrix(-0.646359,0,0,-1.136713,1635.460011,2396.950052)">
+        <path
+          d="M993.194,1202.058L1119.848,1327.855C1069.533,1408.634 1028.394,1438.631 993.5,1434.063L993.194,1202.058Z"
+          fill="rgb(250,220,127)"
+        />
+      </g>
+      <g transform="matrix(-0.643364,0,0,-1.129468,1632.484709,2192.857289)">
+        <path
+          d="M993.5,1262.563L1120.436,1155.673L993.5,1473.508L993.5,1262.563Z"
+          fill="rgb(240,204,105)"
+        />
+      </g>
+    </g>
+  );
 }
 
-const NEEDLE_NORTH_POINTS = [
-  `${-NEEDLE_BASE_HALF_WIDTH},0`,
-  `${NEEDLE_BASE_HALF_WIDTH},0`,
-  `${NEEDLE_TIP_HALF_WIDTH},${-NEEDLE_HALF_LENGTH}`,
-  `${-NEEDLE_TIP_HALF_WIDTH},${-NEEDLE_HALF_LENGTH}`,
-].join(" ");
+// Measure the art at layout time and translate+scale so its centroid lands on
+// (0,0) at height NEEDLE_H — it then spins on itself, never orbits.
+function FloatingRombo() {
+  const fitRef = useRef<SVGGElement | null>(null);
+  useLayoutEffect(() => {
+    const el = fitRef.current;
+    if (!el) return;
+    const box = el.getBBox();
+    if (!box.height) return;
+    const scale = NEEDLE_H / box.height;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    el.setAttribute(
+      "transform",
+      `translate(${(-scale * cx).toFixed(3)} ${(-scale * cy).toFixed(3)}) scale(${scale.toFixed(5)})`,
+    );
+  }, []);
+  return (
+    <g className="jc-rombo" filter="url(#jc-rombo-shadow)">
+      <g ref={fitRef}>
+        <RomboArt />
+      </g>
+    </g>
+  );
+}
 
-const NEEDLE_SOUTH_POINTS = [
-  `${-NEEDLE_BASE_HALF_WIDTH},0`,
-  `${NEEDLE_BASE_HALF_WIDTH},0`,
-  `${NEEDLE_TIP_HALF_WIDTH},${NEEDLE_HALF_LENGTH}`,
-  `${-NEEDLE_TIP_HALF_WIDTH},${NEEDLE_HALF_LENGTH}`,
-].join(" ");
+function CompassDefs() {
+  return (
+    <defs>
+      <linearGradient id="jc-g-body" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style={{ stopColor: "var(--mtl-top)" }} />
+        <stop offset="0.5" style={{ stopColor: "var(--mtl-mid)" }} />
+        <stop offset="1" style={{ stopColor: "var(--mtl-bot)" }} />
+      </linearGradient>
+      <linearGradient id="jc-g-spec" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style={{ stopColor: "var(--mtl-spec)" }} />
+        <stop offset="0.45" style={{ stopColor: "var(--mtl-spec)", stopOpacity: 0 }} />
+        <stop offset="1" style={{ stopColor: "var(--mtl-spec)", stopOpacity: 0 }} />
+      </linearGradient>
+      <linearGradient id="jc-g-bevel" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style={{ stopColor: "var(--mtl-bevel-a)" }} />
+        <stop offset="1" style={{ stopColor: "var(--mtl-bevel-b)" }} />
+      </linearGradient>
+      <radialGradient id="jc-g-face" cx="0.5" cy="0.42" r="0.62">
+        <stop offset="0" style={{ stopColor: "var(--face-c)" }} />
+        <stop offset="1" style={{ stopColor: "var(--face-edge)" }} />
+      </radialGradient>
+      <filter id="jc-rombo-shadow" x="-40%" y="-40%" width="180%" height="180%">
+        <feDropShadow className="jc-rombo-drop" dx="0" dy="1.6" stdDeviation="2.4" />
+      </filter>
+    </defs>
+  );
+}
+
+// Fixed turned ring — concentric machining grooves under a fixed top light.
+function TurnedBezel() {
+  return (
+    <g className="jc-bezel">
+      <circle
+        cx={0}
+        cy={0}
+        r={BZ_OUT + 0.5}
+        fill="none"
+        className="jc-bz-edge"
+        strokeWidth={1}
+        style={{ opacity: 0.87 }}
+      />
+      <circle cx={0} cy={0} r={BZ_OUT} fill="url(#jc-g-body)" />
+      {GROOVES.map(({ radius, highlight }) => (
+        <circle
+          key={radius.toFixed(1)}
+          cx={0}
+          cy={0}
+          r={radius}
+          fill="none"
+          className={highlight ? "jc-groove-hi" : "jc-groove-lo"}
+          strokeWidth={highlight ? 0.8 : 0.7}
+          style={{ opacity: (highlight ? 0.9 : 0.8) * BEZEL_LIGHT }}
+        />
+      ))}
+      <circle
+        cx={0}
+        cy={0}
+        r={BZ_OUT - 2}
+        fill="none"
+        stroke="url(#jc-g-spec)"
+        strokeWidth={2.4}
+        style={{ opacity: BEZEL_LIGHT }}
+      />
+      <circle
+        cx={0}
+        cy={0}
+        r={BZ_IN + 1.5}
+        fill="none"
+        stroke="url(#jc-g-bevel)"
+        strokeWidth={4}
+        style={{ opacity: 0.6 + 0.4 * BEZEL_LIGHT }}
+      />
+    </g>
+  );
+}
+
+function reducedHaloStyle(
+  tick: TickDef,
+  roseAngle: number,
+  needleAngle: number,
+): CSSProperties | undefined {
+  const distance = Math.abs(wrap180(tick.angle + roseAngle - needleAngle));
+  const falloff = gaussian(distance, SIGMA_OPACITY);
+  if (falloff < REDUCED_HALO_THRESHOLD) return undefined;
+  const floor = tick.isMajor ? NOMINAL_MAJOR_FLOOR : NOMINAL_MINOR_FLOOR;
+  return { strokeOpacity: floor + (1 - floor) * falloff };
+}
 
 type CompassProps = {
   size?: number | string;
@@ -100,7 +281,36 @@ export function Compass({
 }: CompassProps) {
   const resolvedSize = typeof size === "number" ? `${size}px` : size;
   const effectiveRoseAngle = degraded ? 0 : roseAngle;
-  const ticks = getTickAngles();
+
+  const tickLineRefs = useRef<(SVGLineElement | null)[]>([]);
+  const needleGroupRef = useRef<SVGGElement | null>(null);
+  const roseAngleRef = useRef(effectiveRoseAngle);
+  const needleTargetRef = useRef(needleAngle);
+  const spinningRef = useRef(spin);
+
+  // Refs feed the rAF loop the live values without re-subscribing each render.
+  // Written in an effect (not during render) so they update after each commit;
+  // the loop reads them on its next frame, a negligible lag at sensor rate.
+  useEffect(() => {
+    roseAngleRef.current = effectiveRoseAngle;
+    needleTargetRef.current = needleAngle;
+    spinningRef.current = spin;
+  });
+
+  const reducedMotion = usePrefersReducedMotion();
+
+  // In motion mode the rAF owns the needle transform + tick halo; reduced motion
+  // keeps the prop-driven transform + CSS lock and a static brightness-only halo.
+  useCompassReactive({
+    ticks: REACTIVE_TICKS,
+    tickOuter: TICK_OUT,
+    tickLineRefs,
+    needleGroupRef,
+    roseAngleRef,
+    needleTargetRef,
+    spinningRef,
+    enabled: !reducedMotion,
+  });
 
   const handleNeedleTransitionEnd = (
     event: TransitionEvent<SVGGElement>,
@@ -108,56 +318,74 @@ export function Compass({
     if (event.propertyName === "transform") onNeedleSettled?.();
   };
 
+  const needleClassName = [
+    "jc-needle",
+    spin
+      ? "jc-needle-spin"
+      : reducedMotion && animateNeedle
+        ? "jc-needle-lock"
+        : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <div className="flex flex-col items-center gap-4">
       <div
         role="img"
         style={{ width: resolvedSize, height: resolvedSize }}
-        className="relative rounded-full bg-bg ring-1 ring-inset ring-line"
+        className="relative"
       >
         <svg
-          viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}
-          className="block h-full w-full"
+          viewBox={`0 0 ${VB} ${VB}`}
+          className="block h-full w-full overflow-visible"
           aria-hidden="true"
         >
-          <g transform={`translate(${CENTER} ${CENTER})`}>
+          <CompassDefs />
+          <g transform={`translate(${C} ${C})`}>
+            <TurnedBezel />
+
+            <circle cx={0} cy={0} r={FACE_R} fill="url(#jc-g-face)" style={{ opacity: 0.1 }} />
+            <circle
+              cx={0}
+              cy={0}
+              r={FACE_R - 1}
+              fill="none"
+              className="jc-face-rim"
+              strokeWidth={3}
+              style={{ opacity: 0.5 + 0.5 * BEZEL_LIGHT }}
+            />
+
             <g transform={`rotate(${effectiveRoseAngle})`}>
-              <g
-                className="compass-tick-minor"
-                strokeWidth={1}
-                strokeLinecap="round"
-              >
-                {ticks.minor.map((angle) => (
+              <g strokeLinecap="round">
+                {TICKS.map((tick, index) => (
                   <line
-                    key={`minor-${angle}`}
+                    key={tick.angle}
+                    ref={(element) => {
+                      tickLineRefs.current[index] = element;
+                    }}
+                    className={tick.isMajor ? "jc-tick-major" : "jc-tick-minor"}
                     x1={0}
-                    y1={-TICK_OUTER_RADIUS}
+                    y1={-TICK_OUT}
                     x2={0}
-                    y2={-TICK_MINOR_INNER_RADIUS}
-                    transform={`rotate(${angle})`}
-                  />
-                ))}
-              </g>
-              <g
-                className="compass-tick-major"
-                strokeWidth={1}
-                strokeLinecap="round"
-              >
-                {ticks.major.map((angle) => (
-                  <line
-                    key={`major-${angle}`}
-                    x1={0}
-                    y1={-TICK_OUTER_RADIUS}
-                    x2={0}
-                    y2={-TICK_MAJOR_INNER_RADIUS}
-                    transform={`rotate(${angle})`}
+                    y2={-tick.baseInner}
+                    transform={`rotate(${tick.angle})`}
+                    style={
+                      reducedMotion
+                        ? reducedHaloStyle(
+                            tick,
+                            effectiveRoseAngle,
+                            needleAngle,
+                          )
+                        : undefined
+                    }
                   />
                 ))}
               </g>
               {CARDINALS.map(({ label, angle, fill, fontSize, fontWeight }) => {
                 const radians = (angle * Math.PI) / 180;
-                const x = Math.sin(radians) * CARDINAL_RADIUS;
-                const y = -Math.cos(radians) * CARDINAL_RADIUS;
+                const x = Math.sin(radians) * CARD_R;
+                const y = -Math.cos(radians) * CARD_R;
                 return (
                   <text
                     key={label}
@@ -177,26 +405,19 @@ export function Compass({
               })}
             </g>
 
-            <g
-              transform={`rotate(${needleAngle})`}
-              className={
-                spin
-                  ? "compass-needle-spin"
-                  : animateNeedle
-                    ? "compass-needle-lock"
-                    : undefined
-              }
-              onTransitionEnd={handleNeedleTransitionEnd}
-            >
-              <polygon points={NEEDLE_NORTH_POINTS} fill="var(--brass)" />
-              <polygon
-                points={NEEDLE_SOUTH_POINTS}
-                fill="var(--ink-secondary)"
-              />
-            </g>
-
-            <circle cx={0} cy={0} r={HUB_RING_RADIUS} fill="var(--bg)" />
-            <circle cx={0} cy={0} r={HUB_CORE_RADIUS} fill="var(--ink)" />
+            {reducedMotion ? (
+              <g
+                className={needleClassName}
+                transform={`rotate(${needleAngle})`}
+                onTransitionEnd={handleNeedleTransitionEnd}
+              >
+                <FloatingRombo />
+              </g>
+            ) : (
+              <g ref={needleGroupRef} className={needleClassName}>
+                <FloatingRombo />
+              </g>
+            )}
           </g>
         </svg>
       </div>
