@@ -858,3 +858,482 @@ code, kbd, .mono {
 .jc-btn-primary:hover {
   background: var(--ink-secondary);
 }
+
+/* ============================================================
+   Settings · gear affordance, bottom sheet / desktop panel,
+   segmented control, and the sunrise/sunset theme transition.
+   System tokens only; long-form transition/animation properties
+   per the existing convention.
+   ============================================================ */
+
+/* ---------- Theme transition · boot guard ----------
+   The no-flash init script (lib/theme.ts) sets data-theme AND this class on
+   <html> before first paint; use-theme drops it after the first frame. While
+   present, all transitions are frozen so the initial theme never animates —
+   the 900ms surface fade below only fires on a real, post-load theme change. */
+.jc-theme-booting,
+.jc-theme-booting *,
+.jc-theme-booting *::before,
+.jc-theme-booting *::after {
+  transition-property: none !important;
+}
+
+/* ---------- Theme transition · Plan B (sunrise / sunset) ----------
+   A theme change interpolates the CONCRETE resolved colour properties of each
+   surface over --dur-horizon — never a var() swap or a whole-layer opacity
+   cross-fade (both snap, the latter asymmetrically). brass + north are anchor
+   colours and are deliberately left untransitioned. */
+html,
+body {
+  transition-property: background-color, color;
+  transition-duration: var(--dur-horizon);
+  transition-timing-function: var(--ease-in-out);
+}
+
+/* The dial's static surfaces fade with the same mechanism on SVG paint (fill /
+   stroke / stop-color). The rAF-driven needle and lit ticks (imperative inline
+   writes) and the north cardinal (anchor) are excluded, so they keep their own
+   behaviour and never fight this transition. */
+.jc-bz-edge,
+.jc-groove-hi,
+.jc-groove-lo,
+.jc-face-rim,
+.jc-cardinal-sub {
+  transition-property: stroke, fill;
+  transition-duration: var(--dur-horizon);
+  transition-timing-function: var(--ease-in-out);
+}
+#jc-g-body stop,
+#jc-g-spec stop,
+#jc-g-bevel stop,
+#jc-g-face stop {
+  transition-property: stop-color;
+  transition-duration: var(--dur-horizon);
+  transition-timing-function: var(--ease-in-out);
+}
+#jc-rombo-shadow .jc-rombo-drop {
+  transition-property: flood-color;
+  transition-duration: var(--dur-horizon);
+  transition-timing-function: var(--ease-in-out);
+}
+
+/* ---------- Gear affordance (main-screen, top-right) ----------
+   Rest is quiet chrome (--ink-secondary, restrained opacity); hover rises to
+   --ink with a one-shot brass glint sweep; active settles to scale 0.92 on the
+   needle's overshoot curve; focus-visible shows a brass ring. */
+.jc-prod-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: flex-end;
+  padding: max(var(--space-3), env(safe-area-inset-top))
+    max(var(--space-3), env(safe-area-inset-right)) 0 0;
+  pointer-events: none;
+}
+.jc-prod-header .jc-gear-btn {
+  pointer-events: auto;
+}
+.jc-gear-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-2);
+  cursor: pointer;
+  color: var(--ink-secondary);
+  -webkit-tap-highlight-color: transparent;
+  transition-property: color, transform;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out-soft), var(--ease-compass);
+}
+.jc-gear-stack {
+  position: relative;
+  display: block;
+}
+.jc-gear-base,
+.jc-gear-glint {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.jc-gear-base {
+  position: static; /* base in flow → sizes the stack */
+  opacity: 0.82;
+  transition-property: opacity;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out-soft);
+}
+.jc-gear-base svg {
+  display: block;
+}
+@media (hover: hover) {
+  .jc-gear-btn:hover {
+    color: var(--ink);
+  }
+  .jc-gear-btn:hover .jc-gear-base {
+    opacity: 1;
+  }
+  .jc-gear-btn:hover .jc-gear-glint {
+    animation-name: jc-gear-glint;
+    animation-duration: 660ms;
+    animation-timing-function: var(--ease-out-soft);
+    animation-iteration-count: 1;
+  }
+}
+/* One-shot brass glint — a brass stroke copy revealed by a sweeping mask band,
+   then faded. JS adds .run (with a forced reflow) to replay it on every press. */
+.jc-gear-glint {
+  color: var(--brass);
+  opacity: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    108deg,
+    transparent 38%,
+    #000 50%,
+    transparent 62%
+  );
+  mask-image: linear-gradient(108deg, transparent 38%, #000 50%, transparent 62%);
+  -webkit-mask-size: 260% 100%;
+  mask-size: 260% 100%;
+  -webkit-mask-position: 148% 0;
+  mask-position: 148% 0;
+}
+.jc-gear-glint.run {
+  animation-name: jc-gear-glint;
+  animation-duration: 660ms;
+  animation-timing-function: var(--ease-out-soft);
+  animation-iteration-count: 1;
+}
+@keyframes jc-gear-glint {
+  0% {
+    opacity: 0;
+    -webkit-mask-position: 148% 0;
+    mask-position: 148% 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    -webkit-mask-position: -48% 0;
+    mask-position: -48% 0;
+  }
+}
+.jc-gear-btn:active {
+  transform: scale(0.92);
+}
+.jc-gear-btn:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px var(--brass-soft);
+}
+.jc-gear-btn:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+/* ---------- Scrim ----------
+   Blurred dimmer behind the sheet. Stays mounted (the launcher toggles is-open)
+   so both enter and exit animate; closed it is hidden + click-through so the
+   main screen below stays interactive. Visibility flips after the fade-out
+   (transition-delay) so the sheet finishes sliding before it is removed. */
+.jc-set-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: var(--bg-overlay);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition-property: opacity, visibility;
+  transition-duration: var(--dur-considered), 0s;
+  transition-delay: 0s, var(--dur-considered);
+  transition-timing-function: var(--ease-in-out), linear;
+}
+.jc-set-scrim.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-property: opacity, visibility;
+  transition-duration: var(--dur-considered), 0s;
+  transition-delay: 0s, 0s;
+  transition-timing-function: var(--ease-in-out), linear;
+}
+
+/* ---------- Sheet (mobile: bottom sheet) ---------- */
+.jc-sheet {
+  position: relative;
+  z-index: 81;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--line);
+  border-radius: var(--r-6) var(--r-6) 0 0;
+  box-shadow: var(--shadow-3);
+  padding: 10px var(--space-6) max(var(--space-7), env(safe-area-inset-bottom));
+  outline: none;
+  transform: translateY(100%);
+  transition-property: transform, background-color, border-color;
+  transition-duration: var(--dur-considered), var(--dur-horizon), var(--dur-horizon);
+  transition-timing-function: var(--ease-out-soft), var(--ease-in-out),
+    var(--ease-in-out);
+}
+.jc-set-scrim.is-open .jc-sheet {
+  transform: translateY(0);
+}
+/* During a finger drag the transform tracks the pointer 1:1 (set inline), so the
+   transform transition is dropped; the colour transitions are irrelevant here. */
+.jc-sheet.is-dragging {
+  transition-property: none;
+}
+.jc-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  margin: 0 auto var(--space-5);
+  touch-action: none; /* claim the vertical gesture so the page never scrolls */
+  cursor: grab;
+  transition-property: background-color;
+  transition-duration: var(--dur-horizon);
+  transition-timing-function: var(--ease-in-out);
+}
+
+/* ---------- Header ---------- */
+.jc-set-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.jc-set-title {
+  flex: 1;
+  font-family: var(--font-sans);
+  font-size: var(--t-h2);
+  font-weight: 600;
+  letter-spacing: var(--tr-snug);
+  line-height: 1;
+  color: var(--ink);
+  margin: 0;
+  transition-property: color;
+  transition-duration: var(--dur-horizon);
+  transition-timing-function: var(--ease-in-out);
+}
+.jc-panel-close {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-2);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ink-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition-property: color, background-color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out-soft);
+}
+.jc-panel-close:hover {
+  color: var(--ink);
+  background: var(--bg-overlay);
+}
+.jc-panel-close:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* ---------- Sections ---------- */
+.jc-set-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.jc-set-section + .jc-set-section {
+  margin-top: var(--space-6);
+}
+.jc-set-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--t-micro);
+  font-weight: 700;
+  letter-spacing: var(--tr-wider);
+  text-transform: uppercase;
+  color: var(--ink-tertiary);
+  margin: 0;
+  transition-property: color;
+  transition-duration: var(--dur-horizon);
+  transition-timing-function: var(--ease-in-out);
+}
+.jc-set-help {
+  font-size: var(--t-small);
+  line-height: var(--lh-normal);
+  color: var(--ink-secondary);
+  margin: 2px 0 0;
+  transition-property: color;
+  transition-duration: var(--dur-horizon);
+  transition-timing-function: var(--ease-in-out);
+}
+
+/* ---------- Segmented control ----------
+   Sliding thumb on --ease-compass. The active segment is made clearly distinct
+   (ink + weight 700, plus the thumb lifted off the sunken track with a hairline
+   and shadow) so every control — Language included — reads the same strength. */
+.jc-seg {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 4px;
+  height: 46px;
+  box-sizing: border-box;
+  background: var(--bg-sunken);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  transition-property: background-color, border-color;
+  transition-duration: var(--dur-horizon);
+  transition-timing-function: var(--ease-in-out);
+}
+.jc-seg-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  border-radius: var(--r-2);
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+  /* width + transform are set inline (direct values) so the slide fires reliably;
+     a var()-in-calc transform freezes on a theme / selection change. */
+  transition-property: transform, background-color, border-color;
+  transition-duration: var(--dur-considered), var(--dur-horizon), var(--dur-horizon);
+  transition-timing-function: var(--ease-compass), var(--ease-in-out),
+    var(--ease-in-out);
+}
+.jc-seg-opt {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--tr-snug);
+  color: var(--ink-secondary);
+  -webkit-tap-highlight-color: transparent;
+  transition-property: color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out-soft);
+}
+.jc-seg-opt:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+  border-radius: var(--r-2);
+}
+.jc-seg-opt.is-active {
+  color: var(--ink);
+  font-weight: 700;
+}
+.jc-seg.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+/* "Coming soon" pill — brass is an anchor, so it is left untransitioned. */
+.jc-coming {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: var(--tr-wide);
+  text-transform: uppercase;
+  color: var(--brass-deep);
+  background: var(--brass-soft);
+  padding: 3px 8px;
+  border-radius: 999px;
+  line-height: 1;
+}
+
+/* ---------- Desktop: right-side panel ----------
+   Same DOM, repositioned by CSS (no JS breakpoint → SSR-safe). The scrim becomes
+   a row so the sheet pins to the right edge and stretches full height; it slides
+   in from the right and the drag handle is hidden (swipe is mobile-only). */
+@media (min-width: 768px) {
+  .jc-set-scrim {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+  .jc-sheet {
+    width: 384px;
+    max-width: 100%;
+    border-top: none;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    padding: var(--space-6) var(--space-6)
+      max(var(--space-7), env(safe-area-inset-bottom));
+    transform: translateX(100%);
+  }
+  .jc-set-scrim.is-open .jc-sheet {
+    transform: translateX(0);
+  }
+  .jc-sheet-handle {
+    display: none;
+  }
+}
+
+/* ---------- Reduced motion ----------
+   Theme change, sheet enter/exit and the gear's motion all become instant. */
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  .jc-bz-edge,
+  .jc-groove-hi,
+  .jc-groove-lo,
+  .jc-face-rim,
+  .jc-cardinal-sub,
+  #jc-g-body stop,
+  #jc-g-spec stop,
+  #jc-g-bevel stop,
+  #jc-g-face stop,
+  #jc-rombo-shadow .jc-rombo-drop,
+  .jc-set-scrim,
+  .jc-sheet,
+  .jc-sheet-handle,
+  .jc-set-title,
+  .jc-set-label,
+  .jc-set-help,
+  .jc-seg,
+  .jc-seg-thumb,
+  .jc-seg-opt {
+    transition-property: none;
+  }
+  .jc-gear-btn .jc-gear-glint,
+  .jc-gear-btn:hover .jc-gear-glint {
+    animation-name: none;
+    opacity: 0;
+  }
+  .jc-gear-btn:active {
+    transform: none;
+  }
+}

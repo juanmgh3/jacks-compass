@@ -396,6 +396,7 @@ export function Compass({
                 return (
                   <text
                     key={label}
+                    className={label === "N" ? undefined : "jc-cardinal-sub"}
                     x={x}
                     y={y}
                     textAnchor="middle"
