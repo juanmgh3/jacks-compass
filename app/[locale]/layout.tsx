@@ -69,7 +69,7 @@ export default async function LocaleLayout({
       data-theme="light"
       className={`${satoshi.variable} ${cormorant.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-dvh flex flex-col">
         <PermissionGate
           copy={dict.permissions}
           calibrationPrompt={dict.calibration.prompt}

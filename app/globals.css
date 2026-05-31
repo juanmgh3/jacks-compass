@@ -709,16 +709,21 @@ code, kbd, .mono {
    sits at the bottom: the handoff frame pins it via a fixed device height, which
    we honour responsively with margin-top:auto. */
 .jc-main {
-  flex: 1;
+  height: 100vh; /* fallback for browsers without dvh */
+  height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-6);
-  padding: var(--space-5) var(--space-6) var(--space-7);
+  /* Spacing scales with the viewport height: the handoff's fixed 832px-frame
+     values overflow short phones, so gaps and the top/bottom padding shrink on
+     short screens and only reach their full size on tall ones. */
+  gap: clamp(var(--space-2), 2dvh, var(--space-6));
+  padding: clamp(var(--space-3), 2.5dvh, var(--space-5)) var(--space-6)
+    clamp(var(--space-4), 3dvh, var(--space-7));
 }
 .jc-wordmark {
-  padding-top: var(--space-8);
+  padding-top: clamp(0px, 1.5dvh, var(--space-5));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -735,15 +740,23 @@ code, kbd, .mono {
   color: var(--ink);
 }
 .jc-readout {
-  min-height: 196px;
+  /* Holds the per-state readout (idle hint, searching loader, result, no-result)
+     directly beneath the search box at its natural height. The leftover viewport
+     height is NOT padded into this zone — it falls below, as air above the
+     bottom-anchored recalibrate (see .jc-recalibrate), so the idle hint stays
+     glued to the search instead of floating in a dead centre block. */
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 .jc-recalibrate {
   flex-shrink: 0;
+  /* Anchored to the bottom: margin-top:auto soaks up the leftover viewport height
+     as neutral air below the top-grouped content (wordmark, dial, search, hint),
+     so the dial keeps full size and the column still fits one viewport. The
+     column's flexible padding-bottom is the gap to the screen edge. */
   margin-top: auto;
-  margin-bottom: var(--space-7);
   background: transparent;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-3);
