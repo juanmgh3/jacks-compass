@@ -284,6 +284,7 @@ export function Compass({
 
   const tickLineRefs = useRef<(SVGLineElement | null)[]>([]);
   const needleGroupRef = useRef<SVGGElement | null>(null);
+  const roseGroupRef = useRef<SVGGElement | null>(null);
   const roseAngleRef = useRef(effectiveRoseAngle);
   const needleTargetRef = useRef(needleAngle);
   const spinningRef = useRef(spin);
@@ -306,6 +307,7 @@ export function Compass({
     tickOuter: TICK_OUT,
     tickLineRefs,
     needleGroupRef,
+    roseGroupRef,
     roseAngleRef,
     needleTargetRef,
     spinningRef,
@@ -356,7 +358,12 @@ export function Compass({
               style={{ opacity: 0.5 + 0.5 * BEZEL_LIGHT }}
             />
 
-            <g transform={`rotate(${effectiveRoseAngle})`}>
+            <g
+              ref={roseGroupRef}
+              transform={
+                reducedMotion ? `rotate(${effectiveRoseAngle})` : undefined
+              }
+            >
               <g strokeLinecap="round">
                 {TICKS.map((tick, index) => (
                   <line

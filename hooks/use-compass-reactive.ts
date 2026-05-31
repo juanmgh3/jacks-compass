@@ -16,12 +16,14 @@ import {
 
 // ============================================================
 // Reactive compass effect module
-// One requestAnimationFrame loop drives, off the needle's LIVE sprung on-screen
-// angle: (1) a damped-spring needle follower, (2) a gaussian brightness/length
-// halo on the ticks nearest the needle, (3) an edge-triggered pulse as the needle
-// crosses the top. All writes are imperative (refs / inline style / attributes) —
-// never per-tick setState. The constants below are meant to be retuned on-device,
-// so they live at the top, trivially editable and never inlined.
+// One requestAnimationFrame loop drives: (1) a damped-spring needle follower,
+// (2) a first-order low-pass that smooths the rose angle (raw magnetometer noise),
+// (3) a gaussian brightness/length halo on the ticks nearest the needle, and
+// (4) an edge-triggered pulse as the needle crosses the top. The halo and pulse
+// read the needle's LIVE sprung angle against the SMOOTHED rose, so the lit ticks
+// and the visible rose never disagree. All writes are imperative (refs / inline
+// style / attributes) — never per-tick setState. The constants below are meant to
+// be retuned on-device, so they live at the top, trivially editable, never inlined.
 // ============================================================
 
 // Exported so the reduced-motion static halo (compass.tsx) lifts ticks from the
@@ -32,6 +34,10 @@ const PEAK_LENGTH = 1.5; // × — inner endpoint reach at peak
 const OPACITY_CEILING = 1.0; // max lit opacity
 const SPRING_STIFFNESS = 90;
 const SPRING_DAMPING = 9.5;
+// First-order low-pass on the ROSE angle only (the needle has its own spring). Rate
+// in 1/seconds: higher = snappier, more in phase with the needle. Frame-rate
+// independent via 1 - exp(-rate·dt). Retune on-device against the needle's feel.
+const ROSE_SMOOTHING_RATE = 8;
 const PULSE_INTENSITY = 0.67;
 const PULSE_DURATION_MS = 300;
 
@@ -61,6 +67,7 @@ type UseCompassReactiveParams = {
   tickOuter: number;
   tickLineRefs: RefObject<(SVGLineElement | null)[]>;
   needleGroupRef: RefObject<SVGGElement | null>;
+  roseGroupRef: RefObject<SVGGElement | null>;
   roseAngleRef: RefObject<number>;
   needleTargetRef: RefObject<number>;
   spinningRef: RefObject<boolean>;
@@ -92,6 +99,7 @@ export function useCompassReactive({
   tickOuter,
   tickLineRefs,
   needleGroupRef,
+  roseGroupRef,
   roseAngleRef,
   needleTargetRef,
   spinningRef,
@@ -118,6 +126,10 @@ export function useCompassReactive({
       angle: needleTargetRef.current ?? 0,
       velocity: 0,
     };
+    // First-order low-pass follower of the rose angle, seeded on the first frame so
+    // it never sweeps in from 0. Operates in the continuous (unbounded) angle space
+    // the rose target already lives in — no seam wrapping needed here.
+    let roseSmoothed: number | null = null;
     let pulse: { tickIndex: number; start: number } | null = null;
     let armed = true;
     let previous = 0;
@@ -153,7 +165,13 @@ export function useCompassReactive({
         SPRING_DAMPING,
       );
       const needleAngle = spring.angle;
-      const rose = roseAngleRef.current ?? 0;
+      const roseTarget = roseAngleRef.current ?? 0;
+      roseSmoothed =
+        roseSmoothed === null
+          ? roseTarget
+          : roseSmoothed +
+            (roseTarget - roseSmoothed) * (1 - Math.exp(-ROSE_SMOOTHING_RATE * dt));
+      const rose = roseSmoothed;
       const spinning = spinningRef.current ?? false;
 
       // While the confused-wish spin runs, the CSS animation owns the transform;
@@ -161,6 +179,12 @@ export function useCompassReactive({
       const needleEl = needleGroupRef.current;
       if (needleEl && !spinning) {
         needleEl.setAttribute("transform", `rotate(${needleAngle.toFixed(3)})`);
+      }
+
+      // The rose tracks north regardless of the needle spin, so it writes always.
+      const roseEl = roseGroupRef.current;
+      if (roseEl) {
+        roseEl.setAttribute("transform", `rotate(${rose.toFixed(3)})`);
       }
 
       // Edge-triggered pulse as the needle crosses the top, refractory-guarded.
@@ -245,6 +269,7 @@ export function useCompassReactive({
     tickOuter,
     tickLineRefs,
     needleGroupRef,
+    roseGroupRef,
     roseAngleRef,
     needleTargetRef,
     spinningRef,
