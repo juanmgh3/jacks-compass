@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { PermissionGate } from "@/components/permissions/permission-gate";
 import { isLocale, LOCALES } from "@/lib/i18n";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 import { getDictionary } from "./dictionaries";
 
@@ -64,12 +65,21 @@ export default async function LocaleLayout({
   const dict = await getDictionary(locale);
 
   return (
+    // data-theme is owned by the no-flash Script + useTheme (not rendered here),
+    // so a locale re-render never resets the user's theme; suppressHydrationWarning
+    // covers the Script-set attribute differing from the bare SSR <html>.
     <html
       lang={locale}
-      data-theme="light"
       className={`${satoshi.variable} ${cormorant.variable} h-full`}
+      suppressHydrationWarning
     >
       <body className="min-h-dvh flex flex-col">
+        {/* No-flash theme init: a build-time constant (no user input), run
+            synchronously before first paint to set the resolved theme and freeze
+            transitions for the first frame. On a locale soft-nav the layout
+            re-renders and React resets <html>'s data-theme; useTheme re-asserts it
+            before paint (the script does not re-run on a client navigation). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <PermissionGate
           copy={dict.permissions}
           calibrationPrompt={dict.calibration.prompt}

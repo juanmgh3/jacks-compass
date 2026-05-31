@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { CompassSearch } from "@/components/compass/compass-search";
+import { SettingsLauncher } from "@/components/settings/settings-launcher";
 import { isLocale } from "@/lib/i18n";
 
 import { getDictionary } from "./dictionaries";
@@ -22,6 +23,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         wordmark={dict.brand.wordmark}
         calibration={dict.calibration}
       />
+      <SettingsLauncher locale={locale} copy={dict.settings} />
     </main>
   );
 }
