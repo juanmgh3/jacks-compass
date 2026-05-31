@@ -32,7 +32,24 @@
   },
   "list": {},
   "detail": {},
-  "settings": {},
+  "settings": {
+    "title": "Ajustes",
+    "appearance": "Aspecto",
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "appearanceHelp": "Sigue tu cielo por defecto.",
+    "language": "Idioma",
+    "english": "English",
+    "spanish": "Español",
+    "languageHelp": "El mismo ingenio, dos lenguas.",
+    "search": "Búsqueda",
+    "sober": "Sobria",
+    "pirate": "Pirata",
+    "soon": "Pronto",
+    "searchHelp": "El modo pirata caza deseos; la búsqueda sobria va literal. Pronto.",
+    "close": "Cerrar"
+  },
   "loading": {},
   "permissions": {
     "locating": {

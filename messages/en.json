@@ -32,7 +32,24 @@
   },
   "list": {},
   "detail": {},
-  "settings": {},
+  "settings": {
+    "title": "Settings",
+    "appearance": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "appearanceHelp": "Follows your sky by default.",
+    "language": "Language",
+    "english": "English",
+    "spanish": "Español",
+    "languageHelp": "Same wit, two tongues.",
+    "search": "Search",
+    "sober": "Sober",
+    "pirate": "Pirate",
+    "soon": "Coming soon",
+    "searchHelp": "Pirate mode hunts wishes; sober search keeps it literal. Coming soon.",
+    "close": "Close"
+  },
   "loading": {},
   "permissions": {
     "locating": {
