@@ -1,21 +1,27 @@
 import { type CategoryId } from "./categories";
+import { type Locale } from "./i18n";
 import { normalizeTerm } from "./normalize-term";
 
 export type WishTranslation =
   | { status: "recognized"; conceptId: string; categoryIds: CategoryId[] }
   | { status: "unrecognized" };
 
+// Synonyms are partitioned by language. Classification flattens both lists (a
+// wish in either language resolves the same concept); only the suggestion list
+// reads a single locale, so a Spanish explorer never sees English wishes.
+type LocalizedSynonyms = { en: string[]; es: string[] };
+
 type StaticConcept = {
   id: string;
   kind: "static";
-  synonyms: string[];
+  synonyms: LocalizedSynonyms;
   categoryIds: CategoryId[];
 };
 
 type TimedConcept = {
   id: string;
   kind: "timed";
-  synonyms: string[];
+  synonyms: LocalizedSynonyms;
   resolve: (now: Date) => CategoryId[];
 };
 
@@ -41,41 +47,43 @@ const CONCEPTS: readonly Concept[] = [
   {
     id: "amor",
     kind: "static",
-    synonyms: ["amor", "love", "cariño", "pareja", "romance"],
+    synonyms: {
+      en: ["love", "romance"],
+      es: ["amor", "cariño", "pareja", "romance"],
+    },
     categoryIds: ["bar", "wine", "liquor"],
   },
   {
     id: "venganza",
     kind: "static",
-    synonyms: ["venganza", "revenge", "rencor"],
+    synonyms: { en: ["revenge"], es: ["venganza", "rencor"] },
     categoryIds: ["hardware"],
   },
   {
     id: "felicidad",
     kind: "static",
-    synonyms: ["felicidad", "happiness", "alegría", "joy"],
+    synonyms: {
+      en: ["happiness", "joy"],
+      es: ["felicidad", "alegría"],
+    },
     categoryIds: ["ice_cream", "bar"],
   },
   {
     id: "respuestas",
     kind: "static",
-    synonyms: ["respuestas", "answers", "verdad", "truth", "sentido"],
+    synonyms: {
+      en: ["answers", "truth"],
+      es: ["respuestas", "verdad", "sentido"],
+    },
     categoryIds: ["bookshop", "church"],
   },
   {
     id: "puerto",
     kind: "timed",
-    synonyms: [
-      "puerto",
-      "casa",
-      "hogar",
-      "home",
-      "homeport",
-      "harbor",
-      "volver",
-      "volver a casa",
-      "back home",
-    ],
+    synonyms: {
+      en: ["home", "homeport", "harbor", "back home"],
+      es: ["puerto", "casa", "hogar", "volver", "volver a casa"],
+    },
     resolve: resolvePuertoCategories,
   },
 ];
@@ -91,7 +99,7 @@ function buildIndexes(concepts: readonly Concept[]): Indexes {
   const seenPhrases = new Map<string, string>();
 
   for (const concept of concepts) {
-    for (const raw of concept.synonyms) {
+    for (const raw of [...concept.synonyms.en, ...concept.synonyms.es]) {
       const normalized = normalizeTerm(raw);
       if (!normalized) {
         throw new Error(
@@ -186,8 +194,9 @@ export function translateWish(
   return { status: "unrecognized" };
 }
 
-// Display-form synonyms (accents preserved) for the autocomplete suggestion
-// list. The classifier re-normalizes on submit, so these round-trip cleanly.
-export function jokeSynonyms(): string[] {
-  return CONCEPTS.flatMap((concept) => concept.synonyms);
+// Display-form synonyms (accents preserved) for the active locale's autocomplete
+// suggestion list. The classifier re-normalizes on submit, so these round-trip
+// cleanly.
+export function jokeSynonyms(locale: Locale): string[] {
+  return CONCEPTS.flatMap((concept) => concept.synonyms[locale]);
 }

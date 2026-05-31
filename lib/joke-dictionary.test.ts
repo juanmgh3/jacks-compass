@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { translateWish } from "./joke-dictionary";
+import { jokeSynonyms, translateWish } from "./joke-dictionary";
 
 const FIXED_NOON = new Date(2026, 0, 1, 12, 0, 0);
 
@@ -140,5 +140,22 @@ describe("translateWish — puerto time bands", () => {
 describe("joke dictionary collision invariant", () => {
   it("loads without throwing (no synonym collisions across concepts)", () => {
     expect(() => translateWish("amor", FIXED_NOON)).not.toThrow();
+  });
+});
+
+describe("jokeSynonyms — single locale", () => {
+  it("returns only the active locale's display terms", () => {
+    expect(jokeSynonyms("en")).toContain("love");
+    expect(jokeSynonyms("en")).not.toContain("amor");
+    expect(jokeSynonyms("es")).toContain("amor");
+    expect(jokeSynonyms("es")).not.toContain("love");
+  });
+
+  it("returns terms that still classify (both languages reach their concept)", () => {
+    for (const locale of ["en", "es"] as const) {
+      for (const term of jokeSynonyms(locale)) {
+        expect(translateWish(term, FIXED_NOON).status).toBe("recognized");
+      }
+    }
   });
 });

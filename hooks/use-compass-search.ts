@@ -28,6 +28,7 @@ export type UseCompassSearch = {
 
 export type SearchCopy = {
   inputPlaceholder: string;
+  idleHint: string;
   searching: string;
   foundHeading: string;
   unrecognized: string;

@@ -12,9 +12,11 @@ import { DegradedNote, type DegradedCause } from "./degraded-note";
 import { FigureEightPrompt } from "./figure-eight-prompt";
 
 type PermissionsCopy = Dictionary["permissions"];
+type CalibrationPromptCopy = Dictionary["calibration"]["prompt"];
 
 type PermissionGateProps = {
   copy: PermissionsCopy;
+  calibrationPrompt: CalibrationPromptCopy;
   children: ReactNode;
 };
 
@@ -33,7 +35,11 @@ function shouldSuggestCalibration(accuracy: number | null): boolean {
   return accuracy > CALIBRATION_BAD_THRESHOLD_DEGREES;
 }
 
-export function PermissionGate({ copy, children }: PermissionGateProps) {
+export function PermissionGate({
+  copy,
+  calibrationPrompt,
+  children,
+}: PermissionGateProps) {
   const geo = useGeolocation();
   const orient = useDeviceOrientation();
   const [calibrationSkipped, setCalibrationSkipped] = useState(false);
@@ -128,7 +134,7 @@ export function PermissionGate({ copy, children }: PermissionGateProps) {
       {children}
       {showCalibrationPrompt ? (
         <FigureEightPrompt
-          copy={copy.calibrationPrompt}
+          copy={calibrationPrompt}
           onDismiss={handleDismissCalibration}
         />
       ) : null}

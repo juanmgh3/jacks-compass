@@ -1,8 +1,11 @@
 {
-  "brand": {},
+  "brand": {
+    "wordmark": "Jack's Compass"
+  },
   "onboarding": {},
   "search": {
     "inputPlaceholder": "[COPY: search-input-placeholder]",
+    "idleHint": "[COPY: idle-hint]",
     "searching": "[COPY: searching]",
     "foundHeading": "[COPY: found-heading]",
     "unrecognized": "[COPY: unrecognized]",
@@ -16,6 +19,16 @@
   },
   "compass": {
     "degradedHint": "[COPY: degraded-compass-hint]"
+  },
+  "calibration": {
+    "prompt": {
+      "title": "[COPY: figure eight title]",
+      "body": "[COPY: figure eight body]",
+      "dismiss": "[COPY: got it]"
+    },
+    "trigger": {
+      "label": "[COPY: recalibrate]"
+    }
   },
   "list": {},
   "detail": {},
@@ -44,12 +57,6 @@
     },
     "orientPrompting": {
       "primary": "[COPY: orient prompting]"
-    },
-    "calibrationPrompt": {
-      "title": "[COPY: figure eight title]",
-      "body": "[COPY: figure eight body]",
-      "dismiss": "[COPY: got it]",
-      "closeLabel": "[COPY: close]"
     },
     "degraded": {
       "denied": "[COPY: degraded denied]",

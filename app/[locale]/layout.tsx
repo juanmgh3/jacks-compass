@@ -70,7 +70,12 @@ export default async function LocaleLayout({
       className={`${satoshi.variable} ${cormorant.variable} h-full`}
     >
       <body className="min-h-full flex flex-col">
-        <PermissionGate copy={dict.permissions}>{children}</PermissionGate>
+        <PermissionGate
+          copy={dict.permissions}
+          calibrationPrompt={dict.calibration.prompt}
+        >
+          {children}
+        </PermissionGate>
       </body>
     </html>
   );

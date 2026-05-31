@@ -1,13 +1,21 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useState } from "react";
 
-import { haversineDistance, type Coordinates } from "@/lib/bearing";
-import { formatDistance } from "@/lib/format-distance";
+import { BreathingLoader } from "@/components/loaders/breathing-loader";
+import {
+  haversineDistance,
+  initialBearing,
+  type Coordinates,
+} from "@/lib/bearing";
+import { bearingName } from "@/lib/bearing-name";
+import { formatDistanceParts } from "@/lib/format-distance";
 import { type Locale } from "@/lib/i18n";
 
+const FULL_CIRCLE_DEGREES = 360;
+
 type ResultInfoCopy = {
+  foundHeading: string;
   revealHint: string;
   revealLabel: string;
   unnamedPoi: string;
@@ -40,30 +48,58 @@ export function ResultInfo({
     setRevealed(false);
   }
 
-  const distanceText =
+  const readout =
     origin === null
-      ? copy.distanceUnavailable
-      : formatDistance(haversineDistance(origin, destination), locale);
+      ? null
+      : {
+          dist: formatDistanceParts(
+            haversineDistance(origin, destination),
+            locale,
+          ),
+          bearingDeg: initialBearing(origin, destination),
+        };
 
   const name = poiName ?? copy.unnamedPoi;
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <p className="text-sm tabular-nums text-ink-secondary">{distanceText}</p>
+    <div className="jc-result">
+      <p className="jc-found-label">{copy.foundHeading}</p>
 
-      <div aria-live="polite">
+      {readout === null ? (
+        <p className="jc-dist">{copy.distanceUnavailable}</p>
+      ) : (
+        <>
+          <p className="jc-dist">
+            <span className="jc-dist-num">{readout.dist.num}</span>
+            <span className="jc-dist-unit">{readout.dist.unit}</span>
+          </p>
+          <p className="jc-bearing">
+            <span className="jc-bearing-deg">
+              {Math.round(readout.bearingDeg) % FULL_CIRCLE_DEGREES}°
+            </span>
+            <span className="jc-bearing-dot" aria-hidden>
+              ·
+            </span>
+            <span className="jc-bearing-card">
+              {bearingName(readout.bearingDeg, locale)}
+            </span>
+          </p>
+        </>
+      )}
+
+      <div aria-live="polite" className="jc-foil-wrap">
         {revealed ? (
-          <p className="result-foil-lift text-lg font-medium text-ink">{name}</p>
+          <p className="result-foil-lift jc-result-name">{name}</p>
         ) : (
           <button
             type="button"
             aria-pressed={revealed}
             aria-label={copy.revealLabel}
             onClick={() => setRevealed(true)}
-            className="result-foil inline-flex items-center gap-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+            className="jc-result-foilbtn"
           >
             {copy.revealHint}
-            <Sparkles size={16} strokeWidth={1.6} aria-hidden />
+            <BreathingLoader size={15} revMs={9000} />
           </button>
         )}
       </div>

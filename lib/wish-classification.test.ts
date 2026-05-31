@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { classifyWish } from "./wish-classification";
+import { classifyWish, literalKeywords } from "./wish-classification";
 
 const NOON = new Date(2026, 0, 1, 12, 0, 0);
 
@@ -65,4 +65,21 @@ describe("classifyWish — unrecognized", () => {
       expect(classifyWish(term, NOON).kind).toBe("unrecognized");
     },
   );
+});
+
+describe("literalKeywords — single locale", () => {
+  it("returns only the active locale's keywords", () => {
+    expect(literalKeywords("en")).toContain("coffee");
+    expect(literalKeywords("en")).not.toContain("farmacia");
+    expect(literalKeywords("es")).toContain("farmacia");
+    expect(literalKeywords("es")).not.toContain("coffee");
+  });
+
+  it("returns terms that all classify as literal in both locales", () => {
+    for (const locale of ["en", "es"] as const) {
+      for (const term of literalKeywords(locale)) {
+        expect(classifyWish(term, NOON).kind).toBe("literal");
+      }
+    }
+  });
 });

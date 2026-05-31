@@ -443,29 +443,175 @@ code, kbd, .mono {
   }
 }
 
-/* Search · foil tap-to-reveal.
-   The POI name hides behind a brass foil until the explorer lifts it. The
-   cover is a real <button>; the lift eases the name in once per destination
-   (ResultInfo re-covers on a fresh destination via adjust-state-during-render).
-   Long-form animation properties per the Turbopack shorthand note. */
-.result-foil {
-  border: 1px solid var(--line);
-  border-radius: var(--r-3);
-  background-image: linear-gradient(
-    135deg,
-    var(--brass-soft) 0%,
-    var(--bg-overlay) 100%
-  );
-  color: var(--ink-secondary);
-  padding: var(--space-2) var(--space-4);
-  cursor: pointer;
-  transition-property: border-color, background-image;
-  transition-duration: var(--dur-quick);
+/* ---------- Search · box + suggestions (handoff fichas 3–4) ----------
+   The search field is the one sanctioned pill in the system (containers never go
+   full-pill; this input does, by design). Flat elevated base, hairline border,
+   brass focus ring. The leading icon slot swaps a magnifier for the breathing
+   rose while a search resolves. The listbox is the autocomplete dropdown. */
+.jc-search {
+  position: relative;
+  width: 100%;
+  max-width: 296px;
+}
+.jc-search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--ink-tertiary);
+  pointer-events: none;
+}
+.jc-field {
+  width: 100%;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elevated);
+  padding: 14px 18px 14px 42px;
+  text-align: left;
+  color: var(--ink);
+  font: 500 var(--t-body) var(--font-sans);
+  outline: none;
+  box-shadow: var(--shadow-1);
+  transition-property: border-color, box-shadow;
+  transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-out-soft);
 }
-.result-foil:hover,
-.result-foil:focus-visible {
-  border-color: var(--line-strong);
+.jc-field::placeholder {
+  color: var(--ink-tertiary);
+  font-weight: 400;
+}
+.jc-field:focus {
+  border-color: var(--brass);
+  box-shadow: var(--shadow-1), 0 0 0 3px var(--brass-soft);
+}
+
+.jc-listbox {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  margin-top: var(--space-2);
+  list-style: none;
+  padding: 5px;
+  border-radius: var(--r-3);
+  border: 1px solid var(--line);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-2);
+}
+.jc-opt {
+  padding: 10px var(--space-4);
+  border-radius: var(--r-2);
+  text-align: left;
+  font-size: 14px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+.jc-opt.active {
+  background: var(--brass-soft);
+  color: var(--ink);
+}
+
+/* ---------- Search · result block (handoff ficha 7) ----------
+   The found readout. Distance leads by weight + size (ink, tabular); brass is a
+   unit accent only; the bearing is the calm second line. The POI name hides
+   behind a dashed foil button until the explorer taps it; the lift eases the
+   name in once per destination (ResultInfo re-covers on a fresh destination via
+   adjust-state-during-render). Long-form animation properties per the Turbopack
+   shorthand note. The 40px / 18px / sub-token gaps are raw, typographic-rhythm
+   values from the handoff (no matching --space / --t token). */
+.jc-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.jc-found-label {
+  font-size: var(--t-micro);
+  letter-spacing: var(--tr-wider);
+  text-transform: uppercase;
+  color: var(--ink-tertiary);
+  margin: 0 0 var(--space-1);
+}
+.jc-dist {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--ink);
+}
+.jc-dist-num {
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: var(--tr-tight);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.jc-dist-unit {
+  font-size: var(--t-h4);
+  font-weight: 600;
+  color: var(--brass-deep);
+  letter-spacing: var(--tr-snug);
+}
+.jc-bearing {
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-secondary);
+}
+.jc-bearing-deg {
+  font-size: var(--t-small);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.jc-bearing-dot {
+  color: var(--brass);
+  font-weight: 700;
+}
+.jc-bearing-card {
+  font-size: var(--t-small);
+  font-weight: 600;
+  letter-spacing: var(--tr-wide);
+  color: var(--ink);
+}
+.jc-foil-wrap {
+  margin-top: var(--space-3);
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+}
+.jc-result-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+}
+.jc-result-foilbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 500 var(--t-small) / 1 var(--font-sans);
+  background: transparent;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 999px;
+  padding: 8px 14px 8px 16px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+  transition-property: border-color, color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out-soft);
+}
+.jc-result-foilbtn:hover {
+  border-color: var(--brass);
+  color: var(--ink);
+}
+.jc-result-foilbtn:focus-visible {
+  border-color: var(--brass);
+  color: var(--ink);
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
 }
 
 @keyframes result-foil-lift {
@@ -486,10 +632,216 @@ code, kbd, .mono {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .result-foil {
+  .jc-result-foilbtn {
     transition-property: none;
   }
   .result-foil-lift {
     animation-name: none;
   }
+}
+
+/* ---------- Search · status line + idle chips (handoff fichas 5–6) ----------
+   .jc-status is the readout's text line — the idle hint, the searching label and
+   the no-result serif wink all share it. Idle also offers tappable wish chips:
+   rounded-rect (never pill); press firms the border to brass and ink to full —
+   colour only, never scale. Long-form transition per the existing convention. */
+.jc-status {
+  margin: 0;
+  max-width: 28ch;
+  font-size: var(--t-small);
+  line-height: var(--lh-normal);
+  color: var(--ink-secondary);
+  text-align: center;
+}
+.jc-status.idle {
+  color: var(--ink-secondary);
+}
+.jc-status.serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: var(--lh-snug);
+  color: var(--ink);
+  max-width: 14ch;
+}
+.jc-idle-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+.jc-idle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 300px;
+}
+.jc-wish {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-3);
+  background: var(--bg-elevated);
+  color: var(--ink-secondary);
+  padding: 9px 16px;
+  font: 500 14px / 1 var(--font-sans);
+  cursor: pointer;
+  transition-property: border-color, color, background-color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out-soft);
+}
+.jc-wish:hover {
+  border-color: var(--brass);
+  color: var(--ink);
+}
+.jc-wish:focus-visible {
+  border-color: var(--brass);
+  color: var(--ink);
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* ---------- Main screen · layout (handoff fichas 1–2, 8) ----------
+   Top-anchored column so the wordmark, compass and search hold one fixed
+   vertical position across idle / searching / found. The readout zone reserves
+   a fixed height so state changes never shove the compass. The recalibrate ghost
+   sits at the bottom: the handoff frame pins it via a fixed device height, which
+   we honour responsively with margin-top:auto. */
+.jc-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6) var(--space-7);
+}
+.jc-wordmark {
+  padding-top: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.jc-wordmark .name {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 30px;
+  letter-spacing: var(--tr-snug);
+  line-height: 1;
+  color: var(--ink);
+}
+.jc-readout {
+  min-height: 196px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.jc-recalibrate {
+  flex-shrink: 0;
+  margin-top: auto;
+  margin-bottom: var(--space-7);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-3);
+  cursor: pointer;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: var(--tr-wider);
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  padding: 10px 20px;
+  transition-property: border-color, color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out-soft);
+}
+.jc-recalibrate:hover {
+  border-color: var(--ink-secondary);
+  color: var(--ink);
+}
+.jc-recalibrate:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* ---------- Calibration modal (handoff ficha 9) ----------
+   A blurred scrim behind an elevated card. The figure-eight is a dotted track
+   with a brass ball travelling it (the ball's SMIL motion is gated by reduced
+   motion in the component, not here). Scrim is fixed: the app is full-screen,
+   not the handoff's device-frame-relative absolute. */
+.jc-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+  background: var(--bg-overlay);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.jc-modal {
+  width: 100%;
+  max-width: 320px;
+  border-radius: var(--r-4);
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-3);
+  padding: var(--space-6);
+  text-align: center;
+  outline: none;
+}
+.jc-fig8 {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-4);
+  color: var(--brass);
+}
+.jc-modal-title {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 24px;
+  color: var(--ink);
+  margin: 0 0 var(--space-3);
+  letter-spacing: var(--tr-snug);
+}
+.jc-modal-body {
+  font-size: var(--t-body);
+  line-height: var(--lh-loose);
+  color: var(--ink-secondary);
+  margin: 0;
+}
+.jc-modal-actions {
+  margin-top: var(--space-6);
+  display: flex;
+  justify-content: center;
+}
+.jc-btn {
+  font: 500 var(--t-body) / 1 var(--font-sans);
+  border-radius: var(--r-3);
+  padding: 13px 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition-property: background-color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out-soft);
+}
+.jc-btn:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+.jc-btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+}
+.jc-btn-primary:hover {
+  background: var(--ink-secondary);
 }

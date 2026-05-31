@@ -20,12 +20,7 @@ export function SearchSuggestions({
   onSelect,
 }: SearchSuggestionsProps) {
   return (
-    <ul
-      role="listbox"
-      id={listboxId}
-      aria-label={listboxLabel}
-      className="absolute z-10 mt-1 w-full overflow-hidden rounded-r-3 border border-line bg-bg-elevated shadow-2"
-    >
+    <ul role="listbox" id={listboxId} aria-label={listboxLabel} className="jc-listbox">
       {suggestions.map((suggestion, index) => {
         const isActive = index === activeIndex;
         return (
@@ -38,9 +33,7 @@ export function SearchSuggestions({
             // not close the list before the click selects the option.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onSelect(suggestion)}
-            className={`cursor-pointer px-4 py-2 text-center text-sm ${
-              isActive ? "bg-brass-soft text-ink" : "text-ink-secondary"
-            }`}
+            className={isActive ? "jc-opt active" : "jc-opt"}
           >
             {suggestion.term}
           </li>

@@ -13,12 +13,14 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const dict = await getDictionary(locale);
 
   return (
-    <main className="flex flex-1 items-center justify-center px-6">
+    <main className="flex flex-1 flex-col">
       <CompassSearch
         size="min(70vw, 360px)"
         degradedHint={dict.compass.degradedHint}
         locale={locale}
         copy={dict.search}
+        wordmark={dict.brand.wordmark}
+        calibration={dict.calibration}
       />
     </main>
   );

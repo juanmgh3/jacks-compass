@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -9,6 +10,8 @@ import {
 } from "react";
 
 import { SearchSuggestions } from "@/components/compass/search-suggestions";
+import { BreathingLoader } from "@/components/loaders/breathing-loader";
+import { type Locale } from "@/lib/i18n";
 import { matchSuggestions, type Suggestion } from "@/lib/suggestions";
 
 const LISTBOX_ID_SUFFIX = "-listbox";
@@ -21,6 +24,8 @@ type SearchComboboxProps = {
   onSubmit: (value: string) => void;
   placeholder: string;
   listboxLabel: string;
+  locale: Locale;
+  busy: boolean;
 };
 
 export function SearchCombobox({
@@ -29,6 +34,8 @@ export function SearchCombobox({
   onSubmit,
   placeholder,
   listboxLabel,
+  locale,
+  busy,
 }: SearchComboboxProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(NO_ACTIVE_OPTION);
@@ -37,7 +44,7 @@ export function SearchCombobox({
   const listboxId = `${baseId}${LISTBOX_ID_SUFFIX}`;
   const optionId = (index: number) => `${baseId}${OPTION_ID_SUFFIX}${index}`;
 
-  const suggestions = matchSuggestions(value);
+  const suggestions = matchSuggestions(value, locale);
   const showList = isOpen && suggestions.length > 0;
   const hasActiveOption =
     activeIndex >= 0 && activeIndex < suggestions.length;
@@ -102,7 +109,14 @@ export function SearchCombobox({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="relative w-full max-w-xs">
+    <form onSubmit={handleSubmit} className="jc-search">
+      <span className="jc-search-icon">
+        {busy ? (
+          <BreathingLoader size={20} revMs={4000} />
+        ) : (
+          <Search size={17} strokeWidth={1.6} aria-hidden />
+        )}
+      </span>
       <input
         type="search"
         role="combobox"
@@ -116,7 +130,7 @@ export function SearchCombobox({
         onKeyDown={handleKeyDown}
         onBlur={closeList}
         placeholder={placeholder}
-        className="w-full rounded-full border border-line bg-bg-elevated px-4 py-2 text-center text-ink outline-none focus:border-line-strong"
+        className="jc-field"
       />
 
       {showList ? (
