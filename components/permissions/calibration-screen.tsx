@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { CalibrationLoader } from "./calibration-loader";
+import { PuntasLoader } from "@/components/loaders/puntas-loader";
 
 type PrimaryAction = {
   label: string;
@@ -22,7 +22,7 @@ export function CalibrationScreen({
 }: CalibrationScreenProps) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-8 px-6 py-12 text-center">
-      <CalibrationLoader />
+      <PuntasLoader />
 
       <div className="flex max-w-md flex-col gap-3">
         <p className="h3">{primaryText}</p>
