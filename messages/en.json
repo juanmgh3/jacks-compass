@@ -2,7 +2,12 @@
   "brand": {
     "wordmark": "Jack's Compass"
   },
-  "onboarding": {},
+  "onboarding": {
+    "label": "Welcome",
+    "line": "This needle has never once pointed north.",
+    "sub": "It points to whatever you're looking for.",
+    "cta": "Set sail"
+  },
   "search": {
     "inputPlaceholder": "What does your heart point to?",
     "idleHint": "Name a place — or a longing.",

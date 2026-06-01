@@ -2,7 +2,12 @@
   "brand": {
     "wordmark": "Jack's Compass"
   },
-  "onboarding": {},
+  "onboarding": {
+    "label": "Bienvenida",
+    "line": "Esta aguja jamás ha apuntado al norte.",
+    "sub": "Apunta a lo que sea que estés buscando.",
+    "cta": "Zarpar"
+  },
   "search": {
     "inputPlaceholder": "¿Hacia dónde apunta tu corazón?",
     "idleHint": "Nombra un lugar — o un deseo.",

@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 
+import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { PermissionGate } from "@/components/permissions/permission-gate";
 import { isLocale, LOCALES } from "@/lib/i18n";
+import { ONBOARDING_INIT_SCRIPT } from "@/lib/onboarding";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 import { getDictionary } from "./dictionaries";
@@ -80,12 +82,20 @@ export default async function LocaleLayout({
             re-renders and React resets <html>'s data-theme; useTheme re-asserts it
             before paint (the script does not re-run on a client navigation). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-        <PermissionGate
-          copy={dict.permissions}
-          calibrationPrompt={dict.calibration.prompt}
-        >
-          {children}
-        </PermissionGate>
+        {/* No-flash onboarding flag: marks <html data-onboarded> before paint so a
+            returning visitor never flashes the SSR'd welcome. Same build-time
+            constant pattern as the theme script — no user input reaches it. */}
+        <script dangerouslySetInnerHTML={{ __html: ONBOARDING_INIT_SCRIPT }} />
+        {/* The welcome shows on first launch and gates the permission gate's
+            mount, so geolocation only auto-starts once "Set sail" is tapped. */}
+        <WelcomeGate copy={dict.onboarding}>
+          <PermissionGate
+            copy={dict.permissions}
+            calibrationPrompt={dict.calibration.prompt}
+          >
+            {children}
+          </PermissionGate>
+        </WelcomeGate>
       </body>
     </html>
   );

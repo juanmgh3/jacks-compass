@@ -1337,3 +1337,229 @@ body {
     transform: none;
   }
 }
+
+/* ---------- Onboarding · Welcome ----------
+   One-shot first-launch reveal (components/onboarding). A fixed timeline of
+   token-composed animations: fire-once choreography with no physics or
+   interruption, which CSS sequences cleanly — no Framer Motion. The faceted rose
+   reuses WindRose's .punta-{n,e,s,w} groups (the same ones the Puntas loader
+   drives), the grid reuses the live dial geometry, the editorial line reuses
+   .display-serif. Long-form animation-* properties throughout (the shorthand
+   tripped a Turbopack hang). prefers-reduced-motion shows the final state only. */
+.jc-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(var(--space-6), 6vh, var(--space-8));
+  padding: var(--space-6);
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 30%,
+      color-mix(in srgb, var(--brass) 18%, transparent) 0 16%, transparent 44%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-elevated) 100%);
+}
+
+.jc-welcome-hero {
+  position: relative;
+  width: min(78vw, 360px);
+  aspect-ratio: 1;
+}
+
+.jc-welcome-grid,
+.jc-welcome-bearings,
+.jc-welcome-rose {
+  position: absolute;
+  pointer-events: none;
+}
+
+.jc-welcome-grid,
+.jc-welcome-bearings {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.jc-welcome-rose {
+  inset: 24%;
+}
+
+.jc-welcome-rose svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Grid strokes — drawn from the dial's real tick/ring geometry, never a gradient. */
+.jc-welcome-tick-minor { stroke: var(--line); stroke-width: 1; }
+.jc-welcome-tick-major { stroke: var(--line-strong); stroke-width: 1; }
+.jc-welcome-ring { stroke: var(--line); stroke-width: 1; }
+.jc-welcome-cross { stroke: var(--line); stroke-width: 1; }
+.jc-welcome-diag {
+  stroke: color-mix(in srgb, var(--brass) 30%, transparent);
+  stroke-width: 1;
+}
+
+/* Phase 1 — grid-awake: the navigation grid scales + rotates in. */
+.jc-welcome-grid {
+  opacity: 0;
+  transform: scale(0.78) rotate(-14deg);
+  transform-origin: center;
+  animation-name: jc-welcome-grid-awake;
+  animation-duration: var(--dur-horizon);
+  animation-timing-function: var(--ease-out-soft);
+  animation-fill-mode: both;
+}
+
+/* Phase 2 — logo-arrive: the whole faceted rose lands as one piece, with
+   overshoot via --ease-compass. */
+.jc-welcome-rose {
+  opacity: 0;
+  transform: scale(0.52) rotate(-26deg);
+  transform-origin: center;
+  animation-name: jc-welcome-logo-arrive;
+  animation-duration: var(--dur-horizon);
+  animation-timing-function: var(--ease-compass);
+  animation-delay: var(--dur-considered);
+  animation-fill-mode: both;
+}
+
+/* Phase 3 — facet-catch: the four puntas catch the light STAGGERED. The per-facet
+   translate/scale/rotate (each about its OWN box centre via fill-box) is intended
+   character — the arms separate slightly as they meet, not a bug. */
+.jc-welcome .punta {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: jc-welcome-facet-catch;
+  animation-duration: var(--dur-considered);
+  animation-timing-function: var(--ease-out-soft);
+  animation-fill-mode: both;
+}
+.jc-welcome .punta-n { animation-delay: var(--dur-horizon); }
+.jc-welcome .punta-e { animation-delay: calc(var(--dur-horizon) + var(--dur-quick)); }
+.jc-welcome .punta-s { animation-delay: calc(var(--dur-horizon) + 2 * var(--dur-quick)); }
+.jc-welcome .punta-w { animation-delay: calc(var(--dur-horizon) + 3 * var(--dur-quick)); }
+
+/* Phase 4 — bearing-in: N/E/S/W fade in together (N already in --north). */
+.jc-welcome-bearing {
+  opacity: 0;
+  animation-name: jc-welcome-bearing-in;
+  animation-duration: var(--dur-considered);
+  animation-timing-function: var(--ease-out-soft);
+  animation-delay: calc(var(--dur-horizon) + var(--dur-considered));
+  animation-fill-mode: both;
+}
+
+/* Phase 5 — the editorial line and CTA reveal last. Resting state is the final
+   state (so the CTA's :active press is free after entrance); backwards fill holds
+   the offset only during the lead-in delay. */
+.jc-welcome-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 34ch;
+  text-align: center;
+}
+.jc-welcome-line {
+  max-width: 14ch;
+  line-height: var(--lh-tight);
+}
+.jc-welcome-sub {
+  color: var(--ink-secondary);
+  font-size: var(--t-body);
+  line-height: var(--lh-normal);
+}
+.jc-welcome-line,
+.jc-welcome-sub,
+.jc-welcome-cta {
+  animation-name: jc-welcome-copy-rise;
+  animation-duration: var(--dur-considered);
+  animation-timing-function: var(--ease-out-soft);
+  animation-fill-mode: backwards;
+}
+.jc-welcome-line {
+  animation-delay: calc(var(--dur-horizon) + 2 * var(--dur-considered));
+}
+.jc-welcome-sub {
+  animation-delay: calc(var(--dur-horizon) + 2 * var(--dur-considered) + var(--dur-quick));
+}
+.jc-welcome-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-sans);
+  font-size: var(--t-body);
+  font-weight: 600;
+  cursor: pointer;
+  animation-delay: calc(var(--dur-horizon) + 2 * var(--dur-considered) + 2 * var(--dur-quick));
+  transition-property: transform;
+  transition-duration: var(--dur-quick);
+  transition-timing-function: var(--ease-out-soft);
+}
+.jc-welcome-cta:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+/* Returning visits: the no-flash init script (lib/onboarding) sets data-onboarded
+   before paint, hiding the SSR'd welcome until React reconciles to the gate. */
+html[data-onboarded="1"] .jc-welcome {
+  display: none;
+}
+
+@keyframes jc-welcome-grid-awake {
+  from { opacity: 0; transform: scale(0.78) rotate(-14deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes jc-welcome-logo-arrive {
+  0% { opacity: 0; transform: scale(0.52) rotate(-26deg); }
+  68% { opacity: 1; transform: scale(1.05) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes jc-welcome-facet-catch {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.72) rotate(-10deg);
+    filter: brightness(1.55);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+    filter: brightness(1);
+  }
+}
+@keyframes jc-welcome-bearing-in {
+  from { opacity: 0; filter: blur(4px); }
+  to { opacity: 1; filter: blur(0); }
+}
+@keyframes jc-welcome-copy-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jc-welcome-grid,
+  .jc-welcome-rose,
+  .jc-welcome .punta,
+  .jc-welcome-bearing,
+  .jc-welcome-line,
+  .jc-welcome-sub,
+  .jc-welcome-cta {
+    animation-name: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
