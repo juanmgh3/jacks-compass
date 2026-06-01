@@ -10,6 +10,20 @@ import {
 } from "@/hooks/use-compass-reactive";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { gaussian, wrap180 } from "@/lib/compass-reactive";
+import {
+  BZ_IN,
+  BZ_OUT,
+  C,
+  CARDINALS,
+  CARDINAL_FONT_FAMILY,
+  CARDINAL_LETTER_SPACING,
+  CARD_R,
+  FACE_R,
+  TICK_OUT,
+  TICKS,
+  VB,
+  type TickDef,
+} from "@/lib/dial-geometry";
 
 // Single <svg> at viewBox 240, three concentric layers sharing centre (120,120):
 //   1. bezel  — FIXED turned-metal ring, lit from a fixed top light (never rotates).
@@ -17,25 +31,7 @@ import { gaussian, wrap180 } from "@/lib/compass-reactive";
 //   3. needle — the floating brass rombo, spinning on its own centroid (needleAngle).
 // Geometry is HANDOFF.md §4, adopted verbatim — not reprojected from the old 152.
 
-const VB = 240;
-const C = 120;
-
-const BZ_OUT = 118; // bezel outer edge
-const BZ_IN = 95; // bezel inner wall / face rim
-const FACE_R = 94; // recessed face
-const TICK_OUT = 90; // tick track outer end (all ticks)
-const TICK_MINOR_IN = 85; // minor tick inner end (length 5)
-const TICK_MAJOR_IN = 81; // major tick inner end (length 9)
-const CARD_R = 71; // cardinal-letter centre radius
 const NEEDLE_H = 128; // rombo total height (tip ≈ r64, clear of the index)
-
-const TICK_STEP_DEGREES = 5;
-const MAJOR_TICK_DIVISOR = 30;
-const TOTAL_DEGREES = 360;
-const CARDINAL_ANGLES = new Set<number>([0, 90, 180, 270]);
-
-const CARDINAL_FONT_FAMILY = "var(--font-sans), system-ui, sans-serif";
-const CARDINAL_LETTER_SPACING = "0.12em";
 
 // Bezel depth → light strength. Fixed (was a tuning slider in the handoff lab).
 const BEZEL_DEPTH = 6;
@@ -56,27 +52,6 @@ const DEFAULT_SIZE = "100%";
 const DEFAULT_ROSE_ANGLE = 0;
 const DEFAULT_NEEDLE_ANGLE = 0;
 
-type TickDef = {
-  angle: number;
-  isMajor: boolean;
-  baseInner: number;
-};
-
-function buildTicks(): TickDef[] {
-  const ticks: TickDef[] = [];
-  for (let angle = 0; angle < TOTAL_DEGREES; angle += TICK_STEP_DEGREES) {
-    if (CARDINAL_ANGLES.has(angle)) continue;
-    const isMajor = angle % MAJOR_TICK_DIVISOR === 0;
-    ticks.push({
-      angle,
-      isMajor,
-      baseInner: isMajor ? TICK_MAJOR_IN : TICK_MINOR_IN,
-    });
-  }
-  return ticks;
-}
-
-const TICKS = buildTicks();
 const REACTIVE_TICKS: ReactiveTick[] = TICKS.map(
   ({ angle, isMajor, baseInner }) => ({ localAngle: angle, isMajor, baseInner }),
 );
@@ -95,21 +70,6 @@ function buildGrooves(): GrooveRing[] {
 }
 
 const GROOVES = buildGrooves();
-
-type Cardinal = {
-  label: "N" | "E" | "S" | "W";
-  angle: number;
-  fill: string;
-  fontSize: number;
-  fontWeight: number;
-};
-
-const CARDINALS: ReadonlyArray<Cardinal> = [
-  { label: "N", angle: 0, fill: "var(--north)", fontSize: 13, fontWeight: 700 },
-  { label: "E", angle: 90, fill: "var(--cardinal-sub)", fontSize: 11, fontWeight: 600 },
-  { label: "S", angle: 180, fill: "var(--cardinal-sub)", fontSize: 11, fontWeight: 600 },
-  { label: "W", angle: 270, fill: "var(--cardinal-sub)", fontSize: 11, fontWeight: 600 },
-];
 
 // The ROMBO — transcribed verbatim from ROMBO-final.svg (faceted brass, one point
 // of the brand mark). Never mirrored, redrawn or retailed.
