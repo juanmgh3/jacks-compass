@@ -18,12 +18,15 @@ export type SearchState =
       searchRadiusMeters: number;
     }
   | { status: "unrecognized" }
-  | { status: "empty" }
+  | { status: "empty"; term: string }
   | { status: "error" };
 
 export type UseCompassSearch = {
   state: SearchState;
   submit: (query: string) => void;
+  // Bumps once per empty result (even on consecutive empties), so the dial can
+  // fire its one-shot "horizon sweep" gesture without relying on object identity.
+  emptyNonce: number;
 };
 
 export type SearchCopy = {
@@ -32,7 +35,7 @@ export type SearchCopy = {
   searching: string;
   foundHeading: string;
   unrecognized: string;
-  emptyOutOfRange: string;
+  empty: { headline: string; body: string };
   connectionError: string;
   suggestionsLabel: string;
   revealHint: string;
@@ -41,18 +44,19 @@ export type SearchCopy = {
   distanceUnavailable: string;
 };
 
-// Every non-idle state maps to exactly one copy key; idle renders nothing.
+// The flat single-line states map to one copy key each. found renders through
+// ResultInfo and empty renders its own headline+body branch, so neither goes
+// through this table.
 export const SEARCH_STATE_COPY = {
   searching: "searching",
-  found: "foundHeading",
   unrecognized: "unrecognized",
-  empty: "emptyOutOfRange",
   error: "connectionError",
-} satisfies Record<Exclude<SearchState["status"], "idle">, keyof SearchCopy>;
+} satisfies Partial<Record<SearchState["status"], keyof SearchCopy>>;
 
 export function useCompassSearch(): UseCompassSearch {
   const { coords } = useGeolocation();
   const [state, setState] = useState<SearchState>({ status: "idle" });
+  const [emptyNonce, setEmptyNonce] = useState(0);
 
   // Cancellation + last-write-wins. `requestId` is the authority: a response
   // only writes state if it belongs to the most recent submit. The controller
@@ -101,30 +105,34 @@ export function useCompassSearch(): UseCompassSearch {
         abortRef.current = null;
         inFlightSignatureRef.current = null;
 
+        const term = query.trim();
+
         if (result.status === "ok") {
           const nearest = selectNearest(result.candidates);
-          setState(
-            nearest
-              ? {
-                  status: "found",
-                  destination: { lat: nearest.lat, lon: nearest.lon },
-                  poiName: nearest.name ?? null,
-                  searchRadiusMeters: result.searchRadiusMeters,
-                }
-              : { status: "empty" },
-          );
+          if (nearest) {
+            setState({
+              status: "found",
+              destination: { lat: nearest.lat, lon: nearest.lon },
+              poiName: nearest.name ?? null,
+              searchRadiusMeters: result.searchRadiusMeters,
+            });
+          } else {
+            setState({ status: "empty", term });
+            setEmptyNonce((nonce) => nonce + 1);
+          }
           return;
         }
 
-        setState(
-          result.status === "no-results-in-range"
-            ? { status: "empty" }
-            : { status: "error" },
-        );
+        if (result.status === "no-results-in-range") {
+          setState({ status: "empty", term });
+          setEmptyNonce((nonce) => nonce + 1);
+        } else {
+          setState({ status: "error" });
+        }
       })();
     },
     [coords],
   );
 
-  return { state, submit };
+  return { state, submit, emptyNonce };
 }

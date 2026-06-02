@@ -22,12 +22,22 @@ type ResultInfoCopy = {
   distanceUnavailable: string;
 };
 
+// Degraded-found copy: no heading, so the bearing is suppressed and the readout
+// leans on distance (in prose) + the recovery tail. `body` carries a `{distance}`
+// token interpolated from the live haversine reading.
+type DegradedFoundCopy = {
+  headline: string;
+  body: string;
+  tail: string;
+};
+
 type ResultInfoProps = {
   destination: Coordinates;
   poiName: string | null;
   origin: Coordinates | null;
   locale: Locale;
   copy: ResultInfoCopy;
+  degraded?: DegradedFoundCopy;
 };
 
 export function ResultInfo({
@@ -36,6 +46,7 @@ export function ResultInfo({
   origin,
   locale,
   copy,
+  degraded,
 }: ResultInfoProps) {
   const [revealed, setRevealed] = useState(false);
   const [coveredDestination, setCoveredDestination] =
@@ -60,6 +71,44 @@ export function ResultInfo({
         };
 
   const name = poiName ?? copy.unnamedPoi;
+
+  const foil = (
+    <div aria-live="polite" className="jc-foil-wrap">
+      {revealed ? (
+        <p className="result-foil-lift jc-result-name">{name}</p>
+      ) : (
+        <button
+          type="button"
+          aria-pressed={revealed}
+          aria-label={copy.revealLabel}
+          onClick={() => setRevealed(true)}
+          className="jc-result-foilbtn"
+        >
+          {copy.revealHint}
+          <BreathingLoader size={15} revMs={9000} />
+        </button>
+      )}
+    </div>
+  );
+
+  // Degraded-found: no bearing (we have no heading), distance carried in prose.
+  if (degraded) {
+    const distanceText = readout
+      ? `${readout.dist.num} ${readout.dist.unit}`
+      : null;
+    return (
+      <div className="jc-result">
+        <p className="jc-degraded-headline">{degraded.headline}</p>
+        <p className="jc-degraded-body">
+          {distanceText
+            ? degraded.body.replace("{distance}", distanceText)
+            : copy.distanceUnavailable}
+        </p>
+        <p className="jc-degraded-tail">{degraded.tail}</p>
+        {foil}
+      </div>
+    );
+  }
 
   return (
     <div className="jc-result">
@@ -87,22 +136,7 @@ export function ResultInfo({
         </>
       )}
 
-      <div aria-live="polite" className="jc-foil-wrap">
-        {revealed ? (
-          <p className="result-foil-lift jc-result-name">{name}</p>
-        ) : (
-          <button
-            type="button"
-            aria-pressed={revealed}
-            aria-label={copy.revealLabel}
-            onClick={() => setRevealed(true)}
-            className="jc-result-foilbtn"
-          >
-            {copy.revealHint}
-            <BreathingLoader size={15} revMs={9000} />
-          </button>
-        )}
-      </div>
+      {foil}
     </div>
   );
 }

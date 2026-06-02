@@ -9,6 +9,7 @@ import {
   lerpRgb,
   rgbString,
   stepSpring,
+  sweepOffset,
   wrap180,
   type Rgb,
   type SpringState,
@@ -48,6 +49,32 @@ const PULSE_REARM_EPSILON_DEG = PULSE_TRIGGER_EPSILON_DEG * 2;
 // Clamp a long frame (tab refocus, GC) so the spring integration stays sane.
 const MAX_FRAME_SECONDS = 0.1;
 
+// One-shot needle gestures, layered onto the SAME spring (no competing animation):
+//  - degraded-entry "beat": a velocity impulse with target = neutral, so the
+//    underdamped spring overshoots once or twice and decays slack at neutral in
+//    ~0.8s — self-timed by the physics, never a hard-coded duration.
+//  - empty-search "sweep": a transient target OFFSET (the horizon scan), driven
+//    over SWEEP_DURATION_MS and added on top of the live base, so it layers over
+//    the idle tremor rather than fighting it.
+//  - honest-mode idle tremor: a symmetric, non-directional breath at rest, held
+//    off until the beat has settled. All retunable on-device.
+export const BEAT_IMPULSE = 500; // deg/s velocity seed → ~35° first overshoot
+const BEAT_SETTLE_VEL = 1; // deg/s — below this the beat hands rest off to the tremor
+const SWEEP_DURATION_MS = 1250;
+const SWEEP_PEAK_DEG = 70;
+const TREMOR_AMP = 1.5; // degrees of symmetric tremor around neutral
+const TREMOR_PERIOD_MS = 4500;
+const TREMOR_OMEGA = (2 * Math.PI) / TREMOR_PERIOD_MS;
+
+// Input-only channel: React writes these, the rAF loop reads (and consumes the
+// one-shot `beat`). Runtime scratch (the active sweep, the last nonce seen, the
+// beat-settling latch) stays loop-local, like `pulse`/`armed`/`roseSmoothed`.
+export type NeedleGestureChannel = {
+  tremor: boolean;
+  beat: number | null;
+  sweepNonce: number;
+};
+
 export type ReactiveTick = {
   localAngle: number;
   isMajor: boolean;
@@ -71,6 +98,7 @@ type UseCompassReactiveParams = {
   roseAngleRef: RefObject<number>;
   needleTargetRef: RefObject<number>;
   spinningRef: RefObject<boolean>;
+  gestureRef: RefObject<NeedleGestureChannel>;
   enabled: boolean;
 };
 
@@ -103,6 +131,7 @@ export function useCompassReactive({
   roseAngleRef,
   needleTargetRef,
   spinningRef,
+  gestureRef,
   enabled,
 }: UseCompassReactiveParams): void {
   useEffect(() => {
@@ -134,6 +163,12 @@ export function useCompassReactive({
     let armed = true;
     let previous = 0;
     let frame = 0;
+    // Gesture scratch (loop-owned, never written by React): the active sweep, the
+    // last sweep nonce consumed, and a latch that holds the idle tremor off until
+    // the entry beat has settled.
+    let sweep: { start: number } | null = null;
+    let lastSweepNonce = gestureRef.current.sweepNonce;
+    let beatSettling = false;
 
     const nearestTickIndex = (needleAngle: number, rose: number): number => {
       let best = 0;
@@ -156,7 +191,30 @@ export function useCompassReactive({
         : 0;
       previous = now;
 
-      const target = needleTargetRef.current ?? 0;
+      // Gestures, all feeding the one spring. Beat seeds velocity (consumed once);
+      // tremor + sweep shape the target. With an idle channel this reduces to
+      // `target = needleTargetRef.current ?? 0` — byte-equivalent to before.
+      const gesture = gestureRef.current;
+      if (gesture.beat !== null) {
+        spring.velocity += gesture.beat;
+        gesture.beat = null;
+        beatSettling = true;
+      }
+
+      let target = needleTargetRef.current ?? 0;
+      if (gesture.tremor && !beatSettling) {
+        target += TREMOR_AMP * Math.sin(now * TREMOR_OMEGA);
+      }
+      if (gesture.sweepNonce !== lastSweepNonce) {
+        lastSweepNonce = gesture.sweepNonce;
+        if (!spinningRef.current) sweep = { start: now };
+      }
+      if (sweep) {
+        const progress = (now - sweep.start) / SWEEP_DURATION_MS;
+        if (progress >= 1) sweep = null;
+        else target += sweepOffset(progress, SWEEP_PEAK_DEG);
+      }
+
       spring = stepSpring(
         spring,
         target,
@@ -164,6 +222,9 @@ export function useCompassReactive({
         SPRING_STIFFNESS,
         SPRING_DAMPING,
       );
+      if (beatSettling && Math.abs(spring.velocity) < BEAT_SETTLE_VEL) {
+        beatSettling = false;
+      }
       const needleAngle = spring.angle;
       const roseTarget = roseAngleRef.current ?? 0;
       roseSmoothed =
@@ -273,5 +334,6 @@ export function useCompassReactive({
     roseAngleRef,
     needleTargetRef,
     spinningRef,
+    gestureRef,
   ]);
 }

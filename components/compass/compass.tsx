@@ -4,12 +4,15 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, TransitionEvent } from "react";
 
 import {
+  BEAT_IMPULSE,
   SIGMA_OPACITY,
   useCompassReactive,
+  type NeedleGestureChannel,
   type ReactiveTick,
 } from "@/hooks/use-compass-reactive";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { gaussian, wrap180 } from "@/lib/compass-reactive";
+import { type DegradedMode } from "@/lib/degraded-mode";
 import {
   BZ_IN,
   BZ_OUT,
@@ -225,8 +228,8 @@ type CompassProps = {
   animateNeedle?: boolean;
   onNeedleSettled?: () => void;
   spin?: boolean;
-  degraded?: boolean;
-  degradedHint?: string;
+  degradedMode?: DegradedMode;
+  emptyNonce?: number;
 };
 
 export function Compass({
@@ -236,11 +239,13 @@ export function Compass({
   animateNeedle = false,
   onNeedleSettled,
   spin = false,
-  degraded = false,
-  degradedHint,
+  degradedMode,
+  emptyNonce = 0,
 }: CompassProps) {
   const resolvedSize = typeof size === "number" ? `${size}px` : size;
-  const effectiveRoseAngle = degraded ? 0 : roseAngle;
+  // Both degraded modes pin the rose north-up; honest also ghosts the cardinals
+  // (it has no heading to assert), map-read keeps them (a valid north-up map).
+  const effectiveRoseAngle = degradedMode ? 0 : roseAngle;
 
   const tickLineRefs = useRef<(SVGLineElement | null)[]>([]);
   const needleGroupRef = useRef<SVGGElement | null>(null);
@@ -248,6 +253,13 @@ export function Compass({
   const roseAngleRef = useRef(effectiveRoseAngle);
   const needleTargetRef = useRef(needleAngle);
   const spinningRef = useRef(spin);
+  const gestureRef = useRef<NeedleGestureChannel>({
+    tremor: false,
+    beat: null,
+    sweepNonce: 0,
+  });
+  const prevModeRef = useRef<DegradedMode | null>(null);
+  const prevEmptyNonceRef = useRef(emptyNonce);
 
   // Refs feed the rAF loop the live values without re-subscribing each render.
   // Written in an effect (not during render) so they update after each commit;
@@ -260,6 +272,34 @@ export function Compass({
 
   const reducedMotion = usePrefersReducedMotion();
 
+  // Honest mode enables the idle tremor; entering it seeds the one-shot "beat"
+  // velocity impulse (random sign so it never reads scripted). Guarded on
+  // reduced motion: with the rAF off, a stale beat would fire a spurious kick on
+  // a later switch back into motion.
+  useEffect(() => {
+    gestureRef.current.tremor = degradedMode === "honest";
+    if (
+      degradedMode === "honest" &&
+      prevModeRef.current !== "honest" &&
+      !reducedMotion
+    ) {
+      gestureRef.current.beat = (Math.random() < 0.5 ? -1 : 1) * BEAT_IMPULSE;
+    }
+    prevModeRef.current = degradedMode ?? null;
+  }, [degradedMode, reducedMotion]);
+
+  // Each new empty result bumps the loop's sweep nonce → one horizon scan.
+  useEffect(() => {
+    if (reducedMotion) {
+      prevEmptyNonceRef.current = emptyNonce;
+      return;
+    }
+    if (emptyNonce !== prevEmptyNonceRef.current) {
+      prevEmptyNonceRef.current = emptyNonce;
+      gestureRef.current.sweepNonce += 1;
+    }
+  }, [emptyNonce, reducedMotion]);
+
   // In motion mode the rAF owns the needle transform + tick halo; reduced motion
   // keeps the prop-driven transform + CSS lock and a static brightness-only halo.
   useCompassReactive({
@@ -271,6 +311,7 @@ export function Compass({
     roseAngleRef,
     needleTargetRef,
     spinningRef,
+    gestureRef,
     enabled: !reducedMotion,
   });
 
@@ -349,28 +390,36 @@ export function Compass({
                   />
                 ))}
               </g>
-              {CARDINALS.map(({ label, angle, fill, fontSize, fontWeight }) => {
-                const radians = (angle * Math.PI) / 180;
-                const x = Math.sin(radians) * CARD_R;
-                const y = -Math.cos(radians) * CARD_R;
-                return (
-                  <text
-                    key={label}
-                    className={label === "N" ? undefined : "jc-cardinal-sub"}
-                    x={x}
-                    y={y}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fontFamily={CARDINAL_FONT_FAMILY}
-                    fontSize={fontSize}
-                    fontWeight={fontWeight}
-                    letterSpacing={CARDINAL_LETTER_SPACING}
-                    fill={fill}
-                  >
-                    {label}
-                  </text>
-                );
-              })}
+              <g
+                className={
+                  degradedMode === "honest"
+                    ? "jc-cardinals jc-cardinals--ghost"
+                    : "jc-cardinals"
+                }
+              >
+                {CARDINALS.map(({ label, angle, fill, fontSize, fontWeight }) => {
+                  const radians = (angle * Math.PI) / 180;
+                  const x = Math.sin(radians) * CARD_R;
+                  const y = -Math.cos(radians) * CARD_R;
+                  return (
+                    <text
+                      key={label}
+                      className={label === "N" ? undefined : "jc-cardinal-sub"}
+                      x={x}
+                      y={y}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontFamily={CARDINAL_FONT_FAMILY}
+                      fontSize={fontSize}
+                      fontWeight={fontWeight}
+                      letterSpacing={CARDINAL_LETTER_SPACING}
+                      fill={fill}
+                    >
+                      {label}
+                    </text>
+                  );
+                })}
+              </g>
             </g>
 
             {reducedMotion ? (
@@ -389,10 +438,6 @@ export function Compass({
           </g>
         </svg>
       </div>
-
-      {degraded && degradedHint ? (
-        <p className="aside-serif text-center">{degradedHint}</p>
-      ) : null}
     </div>
   );
 }

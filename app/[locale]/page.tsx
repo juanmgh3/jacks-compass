@@ -17,9 +17,9 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     <main className="flex flex-1 flex-col overflow-hidden">
       <CompassSearch
         size="min(70vw, 360px)"
-        degradedHint={dict.compass.degradedHint}
         locale={locale}
         copy={dict.search}
+        degradedCopy={dict.permissions.degraded}
         wordmark={dict.brand.wordmark}
         calibration={dict.calibration}
       />

@@ -7,38 +7,52 @@ import { useDeviceOrientation } from "@/hooks/use-device-orientation";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { relativeBearing } from "@/lib/angles";
 import { initialBearing, type Coordinates } from "@/lib/bearing";
+import { type DegradedMode } from "@/lib/degraded-mode";
+import { NEUTRAL_ANGLE } from "@/lib/dial-geometry";
 
 import { Compass } from "./compass";
 
 type LiveCompassProps = {
   size?: number | string;
-  degradedHint?: string;
   destination?: Coordinates | null;
   confused?: boolean;
+  degradedMode?: DegradedMode;
+  emptyNonce?: number;
 };
 
 export function LiveCompass({
   size,
-  degradedHint,
   destination = null,
   confused = false,
+  degradedMode,
+  emptyNonce = 0,
 }: LiveCompassProps) {
   const { heading } = useDeviceOrientation();
   const { coords } = useGeolocation();
 
   // The rose counter-rotates against the heading so its N keeps pointing at
-  // true north as the device turns.
+  // true north as the device turns. In both degraded modes <Compass> pins the
+  // rose north-up itself, so this held value is unused there.
   const roseAngle = useContinuousAngle(heading === null ? null : -heading);
 
-  // Needle target is the destination's bearing rotated into the device frame,
-  // recomputed each orientation update so it stays locked on the real-world
-  // point as the phone turns. Null (no destination/coords/heading) holds the
-  // needle inert; useContinuousAngle keeps tracking seam-safe and survives a
-  // transient sensor dropout by holding the last value.
+  // Needle target by mode:
+  //  - honest: a fixed non-cardinal neutral — no heading, so no bearing; the
+  //    gesture channel breathes/sweeps it instead.
+  //  - mapRead (desktop): the ABSOLUTE azimuth, no heading subtraction, since the
+  //    rose is pinned north-up (screen-up = north).
+  //  - normal: the bearing rotated into the device frame, tracking as it turns.
+  // Null (no destination/coords/heading) holds the needle inert; useContinuousAngle
+  // tracks seam-safe and survives a transient sensor dropout by holding the last value.
   const needleTarget =
-    coords && destination && heading !== null
-      ? relativeBearing(initialBearing(coords, destination), heading)
-      : null;
+    degradedMode === "honest"
+      ? NEUTRAL_ANGLE
+      : degradedMode === "mapRead"
+        ? coords && destination
+          ? initialBearing(coords, destination)
+          : null
+        : coords && destination && heading !== null
+          ? relativeBearing(initialBearing(coords, destination), heading)
+          : null;
   const needleAngle = useContinuousAngle(needleTarget);
 
   // The lock eases the needle from its current angle to a freshly acquired
@@ -59,10 +73,14 @@ export function LiveCompass({
       size={size}
       roseAngle={roseAngle}
       needleAngle={needleAngle}
-      animateNeedle={!needleSettled}
+      // Honest mode has no bearing to lock onto — keep the needle truly static
+      // (no one-shot ease) so only the gesture channel moves it. map-read aims a
+      // real azimuth, so it keeps the lock-on settle.
+      animateNeedle={!needleSettled && degradedMode !== "honest"}
       onNeedleSettled={() => setNeedleSettled(true)}
       spin={confused}
-      degradedHint={degradedHint}
+      degradedMode={degradedMode}
+      emptyNonce={emptyNonce}
     />
   );
 }

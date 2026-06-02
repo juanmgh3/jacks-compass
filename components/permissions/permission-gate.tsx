@@ -8,7 +8,7 @@ import { useDeviceOrientation } from "@/hooks/use-device-orientation";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { detectSettingsTarget } from "@/lib/platform";
 
-import { DegradedNote, type DegradedCause } from "./degraded-note";
+import { DegradedNote } from "./degraded-note";
 import { FigureEightPrompt } from "./figure-eight-prompt";
 import { GateScreen } from "./gate-screen";
 
@@ -155,14 +155,11 @@ export function PermissionGate({
     );
   }
 
-  const degradedCause: DegradedCause | null =
-    orient.status === "denied"
-      ? "denied"
-      : orient.status === "unsupported"
-        ? "unsupported"
-        : calibrationSkipped
-          ? "calibrationSkipped"
-          : null;
+  // denied / unsupported (no heading) now route into the dial's degraded modes —
+  // the gate no longer footnotes them. The note survives only for a skipped
+  // calibration, where the heading is live but uncertain.
+  const showCalibrationNote =
+    orient.status === "granted" && calibrationSkipped;
 
   const showCalibrationPrompt =
     orient.status === "granted" &&
@@ -187,8 +184,8 @@ export function PermissionGate({
           onDismiss={handleDismissCalibration}
         />
       ) : null}
-      {degradedCause ? (
-        <DegradedNote cause={degradedCause} copy={copy.degraded} />
+      {showCalibrationNote ? (
+        <DegradedNote copy={copy.degraded.calibrationSkipped} />
       ) : null}
     </>
   );

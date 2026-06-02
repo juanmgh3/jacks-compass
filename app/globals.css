@@ -877,6 +877,44 @@ code, kbd, .mono {
   outline-offset: 2px;
 }
 
+/* ---------- Search · degraded + empty readout ----------
+   Shared readout block for the world-empty result and the no-orientation states.
+   Headline in Cormorant (editorial, the moment), body/tail in Satoshi (the
+   instrument's plain voice). No recovery CTA — an orientation denial only clears
+   from browser settings, never from inside the app. */
+.jc-empty,
+.jc-degraded-rest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+.jc-degraded-headline {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: var(--lh-snug);
+  color: var(--ink);
+  max-width: 18ch;
+}
+.jc-degraded-body {
+  margin: 0;
+  max-width: 30ch;
+  font-size: var(--t-small);
+  line-height: var(--lh-normal);
+  color: var(--ink-secondary);
+}
+.jc-degraded-tail {
+  margin: 0;
+  max-width: 30ch;
+  font-size: var(--t-small);
+  line-height: var(--lh-normal);
+  color: var(--ink-tertiary);
+}
+
 /* ---------- Main screen · layout (handoff fichas 1–2, 8) ----------
    Top-anchored column so the wordmark, compass and search hold one fixed
    vertical position across idle / searching / found. The readout zone reserves
@@ -1077,6 +1115,16 @@ body {
   transition-property: stroke, fill;
   transition-duration: var(--dur-horizon);
   transition-timing-function: var(--ease-in-out);
+}
+/* Honest degraded mode ghosts the cardinals — with no heading the dial mustn't
+   assert N/E/S/W. Ticks stay as texture; the letters fade to near-absence. */
+.jc-cardinals {
+  transition-property: opacity;
+  transition-duration: var(--dur-considered);
+  transition-timing-function: var(--ease-in-out);
+}
+.jc-cardinals--ghost {
+  opacity: 0.14;
 }
 #jc-g-body stop,
 #jc-g-spec stop,
@@ -1487,6 +1535,7 @@ body {
   .jc-groove-lo,
   .jc-face-rim,
   .jc-cardinal-sub,
+  .jc-cardinals,
   #jc-g-body stop,
   #jc-g-spec stop,
   #jc-g-bevel stop,

@@ -13,36 +13,40 @@ import {
   useCompassSearch,
   type SearchCopy,
 } from "@/hooks/use-compass-search";
+import { useDegradedMode } from "@/hooks/use-degraded-mode";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { type Locale } from "@/lib/i18n";
 import { IDLE_SUGGESTIONS } from "@/lib/idle-suggestions";
 
 type CompassSearchProps = {
   size?: number | string;
-  degradedHint?: string;
   locale: Locale;
   copy: SearchCopy;
+  degradedCopy: Dictionary["permissions"]["degraded"];
   wordmark: string;
   calibration: Dictionary["calibration"];
 };
 
 export function CompassSearch({
   size,
-  degradedHint,
   locale,
   copy,
+  degradedCopy,
   wordmark,
   calibration,
 }: CompassSearchProps) {
-  const { state, submit } = useCompassSearch();
+  const { state, submit, emptyNonce } = useCompassSearch();
   const { coords } = useGeolocation();
+  const degradedMode = useDegradedMode() ?? undefined;
   const [query, setQuery] = useState("");
   const [recalibrating, setRecalibrating] = useState(false);
 
   const destination = state.status === "found" ? state.destination : null;
   const confused = state.status === "unrecognized";
   const statusCopy =
-    state.status === "idle" ? null : copy[SEARCH_STATE_COPY[state.status]];
+    state.status === "unrecognized" || state.status === "error"
+      ? copy[SEARCH_STATE_COPY[state.status]]
+      : null;
 
   return (
     <div className="jc-main">
@@ -54,7 +58,8 @@ export function CompassSearch({
         size={size}
         destination={destination}
         confused={confused}
-        degradedHint={degradedHint}
+        degradedMode={degradedMode}
+        emptyNonce={emptyNonce}
       />
 
       <SearchCombobox
@@ -75,33 +80,59 @@ export function CompassSearch({
             origin={coords}
             locale={locale}
             copy={copy}
+            degraded={
+              degradedMode === "honest"
+                ? {
+                    headline: degradedCopy.found.headline,
+                    body: degradedCopy.found.body,
+                    tail: degradedCopy.found.tail,
+                  }
+                : undefined
+            }
           />
         ) : state.status === "searching" ? (
           <div className="flex flex-col items-center gap-3">
             <PuntasLoader size={46} />
             <p className="jc-status">{copy.searching}</p>
           </div>
-        ) : state.status === "idle" ? (
-          <div className="jc-idle-block">
-            <p className="jc-status idle">{copy.idleHint}</p>
-            {IDLE_SUGGESTIONS.length > 0 ? (
-              <div className="jc-idle-chips">
-                {IDLE_SUGGESTIONS.map((wish) => {
-                  const term = locale === "es" ? wish.es : wish.en;
-                  return (
-                    <button
-                      key={term}
-                      type="button"
-                      className="jc-wish"
-                      onClick={() => submit(term)}
-                    >
-                      {term}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
+        ) : state.status === "empty" ? (
+          <div className="jc-empty">
+            <p className="jc-degraded-headline">{copy.empty.headline}</p>
+            <p className="jc-degraded-body">
+              {copy.empty.body.replace(
+                locale === "es" ? "{deseo}" : "{wish}",
+                state.term,
+              )}
+            </p>
           </div>
+        ) : state.status === "idle" ? (
+          degradedMode === "honest" ? (
+            <div className="jc-degraded-rest">
+              <p className="jc-degraded-headline">{degradedCopy.rest.headline}</p>
+              <p className="jc-degraded-body">{degradedCopy.rest.body}</p>
+            </div>
+          ) : (
+            <div className="jc-idle-block">
+              <p className="jc-status idle">{copy.idleHint}</p>
+              {IDLE_SUGGESTIONS.length > 0 ? (
+                <div className="jc-idle-chips">
+                  {IDLE_SUGGESTIONS.map((wish) => {
+                    const term = locale === "es" ? wish.es : wish.en;
+                    return (
+                      <button
+                        key={term}
+                        type="button"
+                        className="jc-wish"
+                        onClick={() => submit(term)}
+                      >
+                        {term}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          )
         ) : statusCopy ? (
           <p className="jc-status serif">{statusCopy}</p>
         ) : null}

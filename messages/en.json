@@ -14,16 +14,16 @@
     "searching": "The compass is listening…",
     "foundHeading": "Your heading",
     "unrecognized": "The needle doesn't fancy that one. Try another wish.",
-    "emptyOutOfRange": "That prize lies beyond the edge of the map. Sail closer.",
+    "empty": {
+      "headline": "Nothing on the horizon.",
+      "body": "No {wish} as far as I can see. Even I can't point to what isn't there — try another word."
+    },
     "connectionError": "[COPY: connection-error]",
     "suggestionsLabel": "[COPY: suggestions-listbox-label]",
     "revealHint": "Tap to reveal",
     "revealLabel": "Reveal the name of your destination",
     "unnamedPoi": "[COPY: unnamed-poi]",
     "distanceUnavailable": "[COPY: distance-unavailable]"
-  },
-  "compass": {
-    "degradedHint": "No north to trust — only the needle's mood. Turn yourself about."
   },
   "calibration": {
     "prompt": {
@@ -69,7 +69,7 @@
       "instructionAfter": ", then drop anchor again.",
       "settingsPaths": {
         "iosStandalone": "the Settings app",
-        "iosBrowser": "Safari's site settings",
+        "iosBrowser": "your browser's site settings",
         "android": "your site settings",
         "desktop": "your browser's site settings",
         "unknown": "device settings"
@@ -88,9 +88,16 @@
       "voice": "Reading your heading…"
     },
     "degraded": {
-      "denied": "[COPY: degraded denied]",
-      "unsupported": "[COPY: degraded unsupported]",
-      "calibrationSkipped": "[COPY: degraded calibration skipped]"
+      "calibrationSkipped": "The compass is a little dizzy. Wave it in a figure-eight to find its bearings.",
+      "rest": {
+        "headline": "A compass wants its lodestone.",
+        "body": "I can measure the distance, but the heading slips away from me — this browser's got my spyglass covered. Try closing it fully and setting sail again. If it still won't budge, grant motion access in your browser's settings, or as a last resort, clear the site's data and we start fresh."
+      },
+      "found": {
+        "headline": "There it is. But I've lost my bearings.",
+        "body": "It's {distance} away. Which way, I couldn't say.",
+        "tail": "Allow motion access and I'll point you there."
+      }
     }
   }
 }

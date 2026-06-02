@@ -14,16 +14,16 @@
     "searching": "La brújula está escuchando…",
     "foundHeading": "Tu rumbo",
     "unrecognized": "A la aguja no le convence ese deseo. Prueba otro.",
-    "emptyOutOfRange": "Ese tesoro queda más allá del mapa. Acércate.",
+    "empty": {
+      "headline": "Nada en el horizonte.",
+      "body": "No hay {deseo} hasta donde alcanza la vista. Ni yo puedo apuntar a lo que no existe — prueba con otra palabra."
+    },
     "connectionError": "[COPY: connection-error]",
     "suggestionsLabel": "[COPY: suggestions-listbox-label]",
     "revealHint": "Toca para revelar",
     "revealLabel": "Revelar el nombre del destino",
     "unnamedPoi": "[COPY: unnamed-poi]",
     "distanceUnavailable": "[COPY: distance-unavailable]"
-  },
-  "compass": {
-    "degradedHint": "No hay norte fiable, solo el capricho de la aguja. Date una vuelta."
   },
   "calibration": {
     "prompt": {
@@ -69,7 +69,7 @@
       "instructionAfter": " y echa el ancla otra vez.",
       "settingsPaths": {
         "iosStandalone": "la app de Ajustes",
-        "iosBrowser": "los ajustes de Safari",
+        "iosBrowser": "los ajustes de tu navegador",
         "android": "los ajustes del sitio",
         "desktop": "los ajustes del sitio de tu navegador",
         "unknown": "ajustes del dispositivo"
@@ -88,9 +88,16 @@
       "voice": "Leyendo tu orientación…"
     },
     "degraded": {
-      "denied": "[COPY: degraded denied]",
-      "unsupported": "[COPY: degraded unsupported]",
-      "calibrationSkipped": "[COPY: degraded calibration skipped]"
+      "calibrationSkipped": "La brújula está mareada. Muévela en ocho para que recupere el norte.",
+      "rest": {
+        "headline": "Una brújula necesita su imán.",
+        "body": "Puedo medir la distancia, pero el rumbo se me escapa — este navegador me tiene el catalejo tapado. Prueba a cerrarlo del todo y volver a zarpar. Si la cosa persiste, dale acceso al movimiento en los ajustes del navegador, o como última carta, borra los datos del sitio y empezamos de cero."
+      },
+      "found": {
+        "headline": "Ahí está. Pero he perdido el norte.",
+        "body": "Está a {distance}. Hacia dónde, no sabría decirte.",
+        "tail": "Permite el acceso al movimiento y te apunto."
+      }
     }
   }
 }
