@@ -18,6 +18,17 @@ export function gaussian(distanceDeg: number, sigma: number): number {
   return Math.exp(-(distanceDeg * distanceDeg) / (2 * sigma * sigma));
 }
 
+// The empty-search "horizon scan": a driven target OFFSET (degrees) added on top
+// of the needle's live base over a normalized 0→1 progress. One sine cycle sweeps
+// the offset out to +peak, back through neutral to −peak, and home to 0 — "looked
+// across the horizon, nothing there". The follower spring turns this clean curve
+// into something organic (lag + a little overshoot); the residual end velocity is
+// part of that release, not a glitch.
+export function sweepOffset(progress: number, peakDeg: number): number {
+  const t = progress < 0 ? 0 : progress > 1 ? 1 : progress;
+  return Math.sin(2 * Math.PI * t) * peakDeg;
+}
+
 export type SpringState = {
   angle: number;
   velocity: number;

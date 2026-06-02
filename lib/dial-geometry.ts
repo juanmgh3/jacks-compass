@@ -15,6 +15,11 @@ export const TICK_MINOR_IN = 85; // minor tick inner end (length 5)
 export const TICK_MAJOR_IN = 81; // major tick inner end (length 9)
 export const CARD_R = 71; // cardinal-letter centre radius
 
+// Honest-mode resting angle for the needle: a deliberately non-cardinal offset so
+// a magnetometer-less needle never reads as "pointing north" (0°) or any other
+// heading. The idle tremor breathes symmetrically around it; tunable on-device.
+export const NEUTRAL_ANGLE = 18;
+
 export const TICK_STEP_DEGREES = 5;
 export const MAJOR_TICK_DIVISOR = 30;
 export const TOTAL_DEGREES = 360;

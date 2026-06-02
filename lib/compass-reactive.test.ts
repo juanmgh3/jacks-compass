@@ -6,6 +6,7 @@ import {
   lerpRgb,
   rgbString,
   stepSpring,
+  sweepOffset,
   wrap180,
   type SpringState,
 } from "./compass-reactive";
@@ -40,6 +41,31 @@ describe("gaussian", () => {
 
   it("a tighter sigma decays faster at the same distance", () => {
     expect(gaussian(10, 10)).toBeGreaterThan(gaussian(10, 5));
+  });
+});
+
+describe("sweepOffset", () => {
+  it("starts and ends at zero offset", () => {
+    expect(sweepOffset(0, 70)).toBeCloseTo(0, 10);
+    expect(sweepOffset(1, 70)).toBeCloseTo(0, 10);
+  });
+
+  it("peaks at +peak near the first quarter, -peak near the third", () => {
+    expect(sweepOffset(0.25, 70)).toBeCloseTo(70, 10);
+    expect(sweepOffset(0.75, 70)).toBeCloseTo(-70, 10);
+  });
+
+  it("passes back through neutral at the midpoint", () => {
+    expect(sweepOffset(0.5, 70)).toBeCloseTo(0, 10);
+  });
+
+  it("scales linearly with the peak", () => {
+    expect(sweepOffset(0.25, 40)).toBeCloseTo(40, 10);
+  });
+
+  it("clamps progress outside [0, 1]", () => {
+    expect(sweepOffset(-1, 70)).toBeCloseTo(0, 10);
+    expect(sweepOffset(2, 70)).toBeCloseTo(0, 10);
   });
 });
 
