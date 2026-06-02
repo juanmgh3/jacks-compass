@@ -346,6 +346,22 @@ code, kbd, .mono {
   }
 }
 
+/* Energy levels for the permission gate's mark. The difference lives in the
+   still frame (saturation + opacity), not motion, so it survives
+   prefers-reduced-motion: a frozen "rest" mark still reads as desaturated and
+   dimmed against a vivid "motion" one. The filter sits on the wrapper only — the
+   gate's text layers are siblings and stay untouched. "rest" still brass, never
+   dissolved to grey. */
+.loader-puntas[data-energy="motion"] { filter: saturate(1.06); }
+.loader-puntas[data-energy="rest"] {
+  opacity: 0.46;
+  filter: saturate(0.5) brightness(0.99);
+}
+.loader-puntas[data-energy="rest"] .punta {
+  animation: none;
+  opacity: 1;
+}
+
 /* ---------- Loader · Respiración (primary, general purpose) ----------
    The full faceted rose breathing in scale (constant 2400ms beat) while it
    revolves at a caller-tuned rate (`--rev-ms`: lower = busier). scale and rotate
@@ -383,6 +399,165 @@ code, kbd, .mono {
     animation-name: jc-breathe;
     animation-duration: 2400ms;
   }
+}
+
+/* ---------- Permission gate · "Masthead" composition ----------
+   One shell, five states (gate-screen.tsx). The instrument presides from the
+   upper third over a brass horizon hairline; the read-out hangs in the lower
+   half; the single action sits at the foot. Asymmetric and directional — you
+   look up at the helm. Skin only: every value binds to an existing token. */
+.jc-gate-screen {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+  background: var(--horizon);
+  color: var(--ink);
+  transition-property: background, color;
+  transition-duration: var(--dur-horizon);
+  transition-timing-function: var(--ease-in-out);
+}
+
+.jc-gate-mark {
+  position: absolute;
+  top: 23%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* The brass horizon hairline — the gate's signature. */
+.jc-gate-horizon {
+  position: absolute;
+  top: 37%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 132px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--brass) 22%,
+    var(--brass) 78%,
+    transparent
+  );
+  opacity: 0.4;
+}
+
+/* Waiting states carry no action; a fainter, shorter brass waterline anchors the
+   empty lower field so it reads as composed, not unfinished. */
+.jc-gate-waterline {
+  position: absolute;
+  bottom: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--brass), transparent);
+  opacity: 0.3;
+}
+
+.jc-gate-copy {
+  position: absolute;
+  top: 53%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 312px;
+  padding: 0 var(--space-6);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-4);
+}
+
+/* The voice line — names what is happening or why. */
+.jc-gate-voice {
+  margin: 0;
+  font-size: var(--t-h4);
+  font-weight: 500;
+  line-height: var(--lh-snug);
+  letter-spacing: var(--tr-snug);
+  color: var(--ink);
+  text-wrap: balance;
+}
+/* The quiet waiting states read a touch lighter — present, not loud. */
+.jc-gate-voice[data-tone="status"] { color: var(--ink-secondary); }
+
+/* The instruction line — dry, un-voiced. denied only. */
+.jc-gate-instruction {
+  margin: 0;
+  max-width: 30ch;
+  font-size: var(--t-small);
+  line-height: var(--lh-normal);
+  color: var(--ink-secondary);
+  text-wrap: pretty;
+}
+/* The per-platform settings path: a quiet brass-washed small-caps field that
+   separates the literal path from the voiced line, no developer register. */
+.jc-gate-slot {
+  font-weight: 600;
+  font-size: 12.5px;
+  font-variant-caps: small-caps;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+  background: var(--brass-soft);
+  border-radius: var(--r-1);
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+.jc-gate-action {
+  position: absolute;
+  bottom: 12%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 var(--space-6);
+  box-sizing: border-box;
+}
+
+/* Shares the welcome's button system — functional and firm, never pulsing.
+   Press shifts color, never scale. The primary inverts to bone-white in dark
+   mode for free, as --ink / --bg flip. */
+.jc-gate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 15px 26px;
+  font: 500 15px / 1 var(--font-sans);
+  border: 1px solid transparent;
+  border-radius: var(--r-3);
+  cursor: pointer;
+  transition-property: background, border-color, color;
+  transition-duration: var(--dur-base);
+  transition-timing-function: var(--ease-out-soft);
+}
+.jc-gate-btn-primary {
+  width: 100%;
+  max-width: 280px;
+  background: var(--ink);
+  color: var(--bg);
+}
+.jc-gate-btn-primary:hover { background: var(--ink-secondary); }
+.jc-gate-btn-primary:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
+.jc-gate-btn-ghost {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.jc-gate-btn-ghost:hover { border-color: var(--ink); }
+.jc-gate-btn-ghost:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
 }
 
 /* ---------- Compass · dial index (tick belt) ----------

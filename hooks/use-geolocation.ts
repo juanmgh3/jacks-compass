@@ -145,6 +145,20 @@ function getServerSnapshot(): GeoState {
   return SERVER_SNAPSHOT;
 }
 
-export function useGeolocation(): GeoState {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+// Re-attempt the watch after the user has (presumably) re-granted access in
+// settings. Honest by construction: re-calling watchPosition does NOT reopen the
+// native dialog once the browser has remembered a denial — onError simply
+// re-publishes "denied" — so retry only reveals the compass if access was truly
+// restored. For "unavailable" (a timeout or lost fix, not a refusal) the fresh
+// watch can still recover.
+function retry(): void {
+  if (typeof navigator === "undefined" || !("geolocation" in navigator)) return;
+  stop();
+  publish({ status: "prompting", coords: null, error: null });
+  start();
+}
+
+export function useGeolocation(): GeoState & { retry: () => void } {
+  const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return { ...state, retry };
 }

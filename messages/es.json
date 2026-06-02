@@ -58,27 +58,34 @@
   "loading": {},
   "permissions": {
     "locating": {
-      "primary": "[COPY: locating]",
-      "helper": "[COPY: locating helper]"
+      "voice": "Buscando tu posición…"
     },
-    "locationBlocked": {
-      "denied": {
-        "primary": "[COPY: location denied title]",
-        "helper": "[COPY: location denied helper]",
-        "instructions": "[COPY: how to reactivate]"
+    "rechecking": {
+      "voice": "Comprobando…"
+    },
+    "denied": {
+      "voice": "Cerraste la escotilla de tu ubicación.",
+      "instructionBefore": "Vuelve a permitir el acceso en ",
+      "instructionAfter": " y echa el ancla otra vez.",
+      "settingsPaths": {
+        "iosStandalone": "la app de Ajustes",
+        "iosBrowser": "los ajustes de Safari",
+        "android": "los ajustes del sitio",
+        "desktop": "los ajustes del sitio de tu navegador",
+        "unknown": "ajustes del dispositivo"
       },
-      "unavailable": {
-        "primary": "[COPY: location unavailable title]",
-        "helper": "[COPY: location unavailable helper]"
-      }
+      "retry": "Reintentar"
+    },
+    "unavailable": {
+      "voice": "Hay demasiada niebla para encontrarte ahora mismo.",
+      "retry": "Reintentar"
     },
     "orientGesture": {
-      "primary": "[COPY: orient gesture title]",
-      "helper": "[COPY: orient gesture helper]",
-      "cta": "[COPY: grant orientation]"
+      "why": "La brújula necesita saber hacia dónde miras.",
+      "cta": "Activar la brújula"
     },
     "orientPrompting": {
-      "primary": "[COPY: orient prompting]"
+      "voice": "Leyendo tu orientación…"
     },
     "degraded": {
       "denied": "[COPY: degraded denied]",

@@ -58,27 +58,34 @@
   "loading": {},
   "permissions": {
     "locating": {
-      "primary": "[COPY: locating]",
-      "helper": "[COPY: locating helper]"
+      "voice": "Finding your position…"
     },
-    "locationBlocked": {
-      "denied": {
-        "primary": "[COPY: location denied title]",
-        "helper": "[COPY: location denied helper]",
-        "instructions": "[COPY: how to reactivate]"
+    "rechecking": {
+      "voice": "Re-checking…"
+    },
+    "denied": {
+      "voice": "You've shut the hatch on your location.",
+      "instructionBefore": "Reopen location access in ",
+      "instructionAfter": ", then drop anchor again.",
+      "settingsPaths": {
+        "iosStandalone": "the Settings app",
+        "iosBrowser": "Safari's site settings",
+        "android": "your site settings",
+        "desktop": "your browser's site settings",
+        "unknown": "device settings"
       },
-      "unavailable": {
-        "primary": "[COPY: location unavailable title]",
-        "helper": "[COPY: location unavailable helper]"
-      }
+      "retry": "Try again"
+    },
+    "unavailable": {
+      "voice": "The fog's too thick to find you right now.",
+      "retry": "Try again"
     },
     "orientGesture": {
-      "primary": "[COPY: orient gesture title]",
-      "helper": "[COPY: orient gesture helper]",
-      "cta": "[COPY: grant orientation]"
+      "why": "The compass needs to know which way you're facing.",
+      "cta": "Activate the compass"
     },
     "orientPrompting": {
-      "primary": "[COPY: orient prompting]"
+      "voice": "Reading your heading…"
     },
     "degraded": {
       "denied": "[COPY: degraded denied]",
