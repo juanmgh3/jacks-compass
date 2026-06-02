@@ -45,8 +45,8 @@ CLAUDE.md
 ROADMAP.md
 docs/
 
-# Claude Code personal settings (local only, never commit)
-.claude/settings.local.json
+# Claude Code local state (local only, never commit)
+.claude/
 
 # Transient artifacts from design-system handoffs
 .tmp-design-bundle*
