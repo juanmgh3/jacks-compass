@@ -34,7 +34,19 @@ type IOSDeviceOrientationEvent = DeviceOrientationEvent & {
 };
 
 const FIRST_EVENT_TIMEOUT_MS = 3000;
+// iOS listen-first: a granted user's first event arrives well inside this window
+// (~500-900ms observed) and cancels the timer, so the larger value costs nothing on
+// the happy path; the margin only applies to the silence cases and shields a granted
+// user on a cold/CPU-busy load from being misrouted to degraded. Tunable.
+const IOS_LISTEN_TIMEOUT_MS = 1500;
 const FULL_CIRCLE_DEGREES = 360;
+
+// Persisted across tabs/sessions to match iOS's site-level orientation denial — a
+// denial can't be re-prompted in-session, so remembering it lets a later load skip
+// the dead gesture screen and go straight to degraded. Cleared the moment real
+// readings arrive (see startIosListenFirst), so a re-grant in browser settings
+// self-heals. See the "Storage keys" note in CLAUDE.md.
+const ORIENTATION_DENIED_KEY = "jc:orientation-denied";
 
 const SERVER_SNAPSHOT: OrientSnapshot = {
   status: "idle",
@@ -75,6 +87,32 @@ function isIOS(): boolean {
     IOSDeviceOrientationEventConstructor
   >;
   return typeof ctor.requestPermission === "function";
+}
+
+function orientationWasDenied(): boolean {
+  try {
+    return localStorage.getItem(ORIENTATION_DENIED_KEY) === "1";
+  } catch {
+    // localStorage can throw in privacy modes; treat as not-denied so the gesture
+    // screen stays the fallback rather than a silent degraded.
+    return false;
+  }
+}
+
+function rememberOrientationDenied(): void {
+  try {
+    localStorage.setItem(ORIENTATION_DENIED_KEY, "1");
+  } catch {
+    // Best-effort: without the flag the next load just shows the gesture screen again.
+  }
+}
+
+function forgetOrientationDenied(): void {
+  try {
+    localStorage.removeItem(ORIENTATION_DENIED_KEY);
+  } catch {
+    // Best-effort; see rememberOrientationDenied.
+  }
 }
 
 function readDeviceTopHeading(event: IOSDeviceOrientationEvent): number | null {
@@ -178,6 +216,63 @@ function attachListener(): void {
   }, FIRST_EVENT_TIMEOUT_MS);
 }
 
+// iOS listen-first: on each load, sniff the sensor directly (no requestPermission)
+// instead of always demanding the gesture. A live reading means the grant persists
+// → granted, no tap (the common refresh). Silence means either the gesture is
+// genuinely needed (first visit → awaiting-gesture) or a prior denial is remembered
+// (→ degraded, since iOS won't re-prompt a site-level orientation denial). The sniff
+// listener, on a reading, becomes the live-tracking listener — no second listener.
+function startIosListenFirst(): void {
+  publish({
+    status: "prompting",
+    heading: null,
+    accuracy: null,
+    supported: true,
+  });
+  receivedFirstEvent = false;
+
+  const onEvent = (event: DeviceOrientationEvent) => {
+    const iosEvent = event as IOSDeviceOrientationEvent;
+    const nextHeading = readHeading(iosEvent);
+    // Ignore null readings: a real iOS reading carries webkitCompassHeading, so we
+    // wait for a usable one rather than latching onto an empty first event.
+    if (nextHeading === null) return;
+    const nextAccuracy = readAccuracy(iosEvent);
+
+    if (!receivedFirstEvent) {
+      receivedFirstEvent = true;
+      if (firstEventTimer !== null) {
+        clearTimeout(firstEventTimer);
+        firstEventTimer = null;
+      }
+      // A live reading beats a stale denial flag (re-granted in settings self-heals).
+      forgetOrientationDenied();
+      publish({
+        ...snapshot,
+        status: "granted",
+        heading: nextHeading,
+        accuracy: nextAccuracy,
+      });
+      return;
+    }
+
+    publish({ ...snapshot, heading: nextHeading, accuracy: nextAccuracy });
+  };
+
+  handler = onEvent;
+  window.addEventListener("deviceorientation", onEvent);
+
+  firstEventTimer = setTimeout(() => {
+    if (!receivedFirstEvent) {
+      detachListener();
+      publish({
+        ...snapshot,
+        status: orientationWasDenied() ? "denied" : "awaiting-gesture",
+      });
+    }
+  }, IOS_LISTEN_TIMEOUT_MS);
+}
+
 function start(): void {
   if (!isSupported()) {
     publish({ ...SERVER_SNAPSHOT, status: "unsupported", supported: false });
@@ -185,12 +280,7 @@ function start(): void {
   }
 
   if (isIOS()) {
-    publish({
-      status: "awaiting-gesture",
-      heading: null,
-      accuracy: null,
-      supported: true,
-    });
+    startIosListenFirst();
     return;
   }
 
@@ -231,13 +321,19 @@ async function requestPermission(): Promise<void> {
   try {
     const result = await ctor.requestPermission();
     if (result === "granted") {
+      forgetOrientationDenied();
       attachListener();
     } else {
+      // Explicit denial: remember it so the next load's listen-first skips the dead
+      // gesture screen and goes straight to degraded.
+      rememberOrientationDenied();
       publish({ ...snapshot, status: "denied" });
     }
   } catch {
-    // requestPermission rejects when invoked outside a user gesture; surface
-    // as denied so the UI can offer the explicit button again.
+    // requestPermission rejects when invoked outside a user gesture. Surface as
+    // denied for this session but do NOT remember it — a transient reject isn't an
+    // explicit denial, and the flag would trap a still-grantable user in degraded
+    // (it only clears once real readings arrive).
     publish({ ...snapshot, status: "denied" });
   }
 }
