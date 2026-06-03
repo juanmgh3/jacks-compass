@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { useContinuousAngle } from "@/hooks/use-continuous-angle";
 import { useDeviceOrientation } from "@/hooks/use-device-orientation";
@@ -18,6 +19,10 @@ type LiveCompassProps = {
   confused?: boolean;
   degradedMode?: DegradedMode;
   emptyNonce?: number;
+  // The onboarding needle-birth overlay, and the flag that holds the live needle at
+  // 0° rest underneath it until the morph lands and hands off.
+  overlay?: ReactNode;
+  birthActive?: boolean;
 };
 
 export function LiveCompass({
@@ -26,6 +31,8 @@ export function LiveCompass({
   confused = false,
   degradedMode,
   emptyNonce = 0,
+  overlay,
+  birthActive = false,
 }: LiveCompassProps) {
   const { heading } = useDeviceOrientation();
   const { coords } = useGeolocation();
@@ -81,6 +88,8 @@ export function LiveCompass({
       spin={confused}
       degradedMode={degradedMode}
       emptyNonce={emptyNonce}
+      holdNeedleAtRest={birthActive}
+      overlay={overlay}
     />
   );
 }

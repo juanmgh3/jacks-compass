@@ -15,6 +15,8 @@ export const TICK_MINOR_IN = 85; // minor tick inner end (length 5)
 export const TICK_MAJOR_IN = 81; // major tick inner end (length 9)
 export const CARD_R = 71; // cardinal-letter centre radius
 
+export const NEEDLE_H = 128; // rombo total height (tip ≈ r64, clear of the index)
+
 // Honest-mode resting angle for the needle: a deliberately non-cardinal offset so
 // a magnetometer-less needle never reads as "pointing north" (0°) or any other
 // heading. The idle tremor breathes symmetrically around it; tunable on-device.

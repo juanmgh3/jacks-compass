@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import type { CSSProperties, TransitionEvent } from "react";
+import type { CSSProperties, ReactNode, TransitionEvent } from "react";
 
 import {
   BEAT_IMPULSE,
@@ -22,19 +22,19 @@ import {
   CARDINAL_LETTER_SPACING,
   CARD_R,
   FACE_R,
+  NEEDLE_H,
   TICK_OUT,
   TICKS,
   VB,
   type TickDef,
 } from "@/lib/dial-geometry";
+import { ROMBO_FACETS } from "@/lib/rombo-art";
 
 // Single <svg> at viewBox 240, three concentric layers sharing centre (120,120):
 //   1. bezel  — FIXED turned-metal ring, lit from a fixed top light (never rotates).
 //   2. rose   — the rotating index: tick track + cardinals (carries roseAngle).
 //   3. needle — the floating brass rombo, spinning on its own centroid (needleAngle).
 // Geometry is HANDOFF.md §4, adopted verbatim — not reprojected from the old 152.
-
-const NEEDLE_H = 128; // rombo total height (tip ≈ r64, clear of the index)
 
 // Bezel depth → light strength. Fixed (was a tuning slider in the handoff lab).
 const BEZEL_DEPTH = 6;
@@ -74,35 +74,18 @@ function buildGrooves(): GrooveRing[] {
 
 const GROOVES = buildGrooves();
 
-// The ROMBO — transcribed verbatim from ROMBO-final.svg (faceted brass, one point
-// of the brand mark). Never mirrored, redrawn or retailed.
-function RomboArt() {
+// The ROMBO — the faceted brass needle, one point of the brand mark. Facet data
+// lives in lib/rombo-art.ts so the onboarding needle-birth morph lands on the exact
+// same geometry. Exported only so a render regression test can prove the refactor is
+// byte-identical. Never mirrored, redrawn or retailed.
+export function RomboArt() {
   return (
     <g>
-      <g transform="matrix(0.646359,0,0,-1.136713,351.144191,2203.532302)">
-        <path
-          d="M993.5,1263.89C1003.223,1191.422 1053.15,1164.676 1120.46,1157.699L993.5,1473.508C978.295,1402.915 959.463,1332.15 993.5,1263.89Z"
-          fill="rgb(205,149,35)"
-        />
-      </g>
-      <g transform="matrix(0.646359,0,0,-1.136713,351.144191,2396.950052)">
-        <path
-          d="M993.806,1202.058L1120.46,1327.855L993.5,1434.063C946.941,1358.537 952.018,1281.009 993.806,1202.058Z"
-          fill="rgb(214,163,59)"
-        />
-      </g>
-      <g transform="matrix(-0.646359,0,0,-1.136713,1635.460011,2396.950052)">
-        <path
-          d="M993.194,1202.058L1119.848,1327.855C1069.533,1408.634 1028.394,1438.631 993.5,1434.063L993.194,1202.058Z"
-          fill="rgb(250,220,127)"
-        />
-      </g>
-      <g transform="matrix(-0.643364,0,0,-1.129468,1632.484709,2192.857289)">
-        <path
-          d="M993.5,1262.563L1120.436,1155.673L993.5,1473.508L993.5,1262.563Z"
-          fill="rgb(240,204,105)"
-        />
-      </g>
+      {ROMBO_FACETS.map((facet) => (
+        <g key={facet.fill} transform={facet.transform}>
+          <path d={facet.d} fill={facet.fill} />
+        </g>
+      ))}
     </g>
   );
 }
@@ -230,6 +213,13 @@ type CompassProps = {
   spin?: boolean;
   degradedMode?: DegradedMode;
   emptyNonce?: number;
+  // While true (the onboarding needle-birth morph is playing over the dial), hold
+  // the needle at its 0° rest and defer the honest-mode gestures, so the morph's
+  // 0° landing and the live needle coincide. Releasing it seeds the honest entry
+  // beat, which then breathes the needle to its neutral — one continuous gesture.
+  holdNeedleAtRest?: boolean;
+  // Rendered over the dial inside the same box (the needle-birth overlay).
+  overlay?: ReactNode;
 };
 
 export function Compass({
@@ -241,6 +231,8 @@ export function Compass({
   spin = false,
   degradedMode,
   emptyNonce = 0,
+  holdNeedleAtRest = false,
+  overlay,
 }: CompassProps) {
   const resolvedSize = typeof size === "number" ? `${size}px` : size;
   // Both degraded modes pin the rose north-up; honest also ghosts the cardinals
@@ -258,35 +250,35 @@ export function Compass({
     beat: null,
     sweepNonce: 0,
   });
-  const prevModeRef = useRef<DegradedMode | null>(null);
+  const prevHonestActiveRef = useRef(false);
   const prevEmptyNonceRef = useRef(emptyNonce);
 
   // Refs feed the rAF loop the live values without re-subscribing each render.
   // Written in an effect (not during render) so they update after each commit;
-  // the loop reads them on its next frame, a negligible lag at sensor rate.
+  // the loop reads them on its next frame, a negligible lag at sensor rate. While
+  // the birth morph holds the needle, the target is pinned to 0° (its rest).
   useEffect(() => {
     roseAngleRef.current = effectiveRoseAngle;
-    needleTargetRef.current = needleAngle;
+    needleTargetRef.current = holdNeedleAtRest ? 0 : needleAngle;
     spinningRef.current = spin;
   });
 
   const reducedMotion = usePrefersReducedMotion();
 
-  // Honest mode enables the idle tremor; entering it seeds the one-shot "beat"
-  // velocity impulse (random sign so it never reads scripted). Guarded on
-  // reduced motion: with the rAF off, a stale beat would fire a spurious kick on
-  // a later switch back into motion.
+  // Honest mode enables the idle tremor; becoming honest-active seeds the one-shot
+  // "beat" velocity impulse (random sign so it never reads scripted). "Active"
+  // excludes the held birth phase, so releasing the hold (not just entering honest)
+  // seeds the beat — the needle then breathes from 0° to its neutral in one go.
+  // Guarded on reduced motion: with the rAF off, a stale beat would fire a spurious
+  // kick on a later switch back into motion.
   useEffect(() => {
-    gestureRef.current.tremor = degradedMode === "honest";
-    if (
-      degradedMode === "honest" &&
-      prevModeRef.current !== "honest" &&
-      !reducedMotion
-    ) {
+    const honestActive = degradedMode === "honest" && !holdNeedleAtRest;
+    gestureRef.current.tremor = honestActive;
+    if (honestActive && !prevHonestActiveRef.current && !reducedMotion) {
       gestureRef.current.beat = (Math.random() < 0.5 ? -1 : 1) * BEAT_IMPULSE;
     }
-    prevModeRef.current = degradedMode ?? null;
-  }, [degradedMode, reducedMotion]);
+    prevHonestActiveRef.current = honestActive;
+  }, [degradedMode, holdNeedleAtRest, reducedMotion]);
 
   // Each new empty result bumps the loop's sweep nonce → one horizon scan.
   useEffect(() => {
@@ -437,6 +429,7 @@ export function Compass({
             )}
           </g>
         </svg>
+        {overlay}
       </div>
     </div>
   );
