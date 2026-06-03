@@ -21,6 +21,10 @@ export type OverpassResult =
   | { status: "connection-error" };
 
 const GEO_CELL_DECIMALS = 3;
+// Decimals of latitude/longitude sent in the Overpass query body. 5 decimals is
+// ~1.1 m — far more than POI search needs — while not transmitting the device's
+// full-precision position. The local haversine still uses the raw origin.
+const QUERY_COORD_DECIMALS = 5;
 const RADIUS_LADDER_METERS = [1000, 3000, 9000, 25000] as const;
 const MAX_CANDIDATES = 8;
 const OVERPASS_TIMEOUT_S = 25;
@@ -69,8 +73,8 @@ export function buildOverpassQuery(
   origin: Coordinates,
   radiusMeters: number,
 ): string {
-  const lat = origin.lat.toFixed(7);
-  const lon = origin.lon.toFixed(7);
+  const lat = origin.lat.toFixed(QUERY_COORD_DECIMALS);
+  const lon = origin.lon.toFixed(QUERY_COORD_DECIMALS);
   const clauses: string[] = [];
   for (const filter of filters) {
     // A filter's predicates are AND-ed by chaining bracket selectors on one

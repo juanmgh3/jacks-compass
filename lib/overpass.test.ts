@@ -61,13 +61,13 @@ describe("buildOverpassQuery", () => {
     expect(ql.trim().endsWith("out center;")).toBe(true);
 
     expect(ql).toMatch(
-      /node\["amenity"="bar"\]\(around:1000,37\.1773000,-3\.5986000\);/,
+      /node\["amenity"="bar"\]\(around:1000,37\.17730,-3\.59860\);/,
     );
     expect(ql).toMatch(
-      /way\["amenity"="bar"\]\(around:1000,37\.1773000,-3\.5986000\);/,
+      /way\["amenity"="bar"\]\(around:1000,37\.17730,-3\.59860\);/,
     );
     expect(ql).toMatch(
-      /relation\["amenity"="bar"\]\(around:1000,37\.1773000,-3\.5986000\);/,
+      /relation\["amenity"="bar"\]\(around:1000,37\.17730,-3\.59860\);/,
     );
     expect(ql).toMatch(/node\["shop"="wine"\]\(around:1000,/);
   });
@@ -95,6 +95,17 @@ describe("buildOverpassQuery", () => {
     const ql = buildOverpassQuery([[BAR]], GRANADA, 9000);
     expect(ql).toContain("around:9000,");
     expect(ql).not.toContain("around:1000,");
+  });
+
+  it("truncates coordinates to 5 decimals so the full-precision position is not sent", () => {
+    const ql = buildOverpassQuery(
+      [[BAR]],
+      { lat: 37.17731234, lon: -3.59867891 },
+      1000,
+    );
+    expect(ql).toContain("around:1000,37.17731,-3.59868");
+    // No coordinate carries 6+ decimals (radius and header have none either).
+    expect(ql).not.toMatch(/\d\.\d{6,}/);
   });
 });
 
