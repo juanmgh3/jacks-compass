@@ -60,10 +60,15 @@ console.log(`${rule}\n`);
 
 // Run Next's bin directly with this Node — no shell, so no arg-escaping concerns
 // and it works the same on Windows, macOS and Linux.
+//
+// `--webpack` pins the bundler: Next 16 defaults `dev` to Turbopack, which
+// fork-bombs the dev server on Windows here (hundreds of node workers, OOM).
+// Keep this in sync with the `dev` script in package.json. See CLAUDE.md
+// "Dev bundler" for the why and the do-not-remove warning.
 const nextBin = require.resolve("next/dist/bin/next");
 const child = spawn(
   process.execPath,
-  [nextBin, "dev", "--experimental-https", "--hostname", "0.0.0.0", "--port", PORT],
+  [nextBin, "dev", "--webpack", "--experimental-https", "--hostname", "0.0.0.0", "--port", PORT],
   { stdio: "inherit", env },
 );
 child.on("exit", (code) => process.exit(code ?? 0));
