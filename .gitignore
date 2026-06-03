@@ -44,6 +44,7 @@ next-env.d.ts
 CLAUDE.md
 ROADMAP.md
 docs/
+AUDIT.md
 
 # Claude Code local state (local only, never commit)
 .claude/
@@ -58,3 +59,7 @@ scripts/probe-*.ts
 
 # Playwright MCP walk logs (dev verification artifacts, never committed)
 .playwright-mcp/
+
+# Personal Obsidian-vault hooks (local only, never committed)
+scripts/vault-log-hook.sh
+scripts/install-vault-hook.sh
