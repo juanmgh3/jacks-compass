@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import type { Dictionary } from "@/app/[locale]/dictionaries";
 import { LiveCompass } from "@/components/compass/live-compass";
+import {
+  NeedleBirth,
+  shouldPlayNeedleBirth,
+} from "@/components/compass/needle-birth";
 import { ResultInfo } from "@/components/compass/result-info";
 import { SearchCombobox } from "@/components/compass/search-combobox";
 import { PuntasLoader } from "@/components/loaders/puntas-loader";
@@ -40,6 +44,10 @@ export function CompassSearch({
   const degradedMode = useDegradedMode() ?? undefined;
   const [query, setQuery] = useState("");
   const [recalibrating, setRecalibrating] = useState(false);
+  // First-run only: the rose-to-needle morph plays over the dial on this mount and
+  // hands off to the live needle when it lands.
+  const [birthActive, setBirthActive] = useState(shouldPlayNeedleBirth);
+  const handleBirthComplete = useCallback(() => setBirthActive(false), []);
 
   const destination = state.status === "found" ? state.destination : null;
   const confused = state.status === "unrecognized";
@@ -60,6 +68,12 @@ export function CompassSearch({
         confused={confused}
         degradedMode={degradedMode}
         emptyNonce={emptyNonce}
+        birthActive={birthActive}
+        overlay={
+          birthActive ? (
+            <NeedleBirth onComplete={handleBirthComplete} />
+          ) : undefined
+        }
       />
 
       <SearchCombobox
