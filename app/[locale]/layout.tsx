@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 
@@ -47,9 +47,42 @@ const cormorant = localFont({
 });
 
 export const metadata: Metadata = {
+  applicationName: "Jack's Compass",
   title: "Jack's Compass",
   description:
     "Una brújula para lo que quieras encontrar. A compass for whatever you're looking for.",
+  // iOS home-screen install: capable + the standalone label and status-bar style.
+  // iOS does not derive the touch icon from the manifest, so it is declared here.
+  // statusBarStyle "default" keeps content below the status bar; the immersive
+  // "black-translucent" is a Phase 2 option once the safe-area look is tuned.
+  appleWebApp: {
+    capable: true,
+    title: "Jack's Compass",
+    statusBarStyle: "default",
+  },
+  // Next maps appleWebApp.capable to the modern <meta name="mobile-web-app-capable">.
+  // Modern iOS (15.4+) drives standalone from the manifest's display:standalone, but
+  // the apple-prefixed meta is the fallback that older iOS — predating manifest
+  // display support — reads, so it is declared explicitly here.
+  other: { "apple-mobile-web-app-capable": "yes" },
+  icons: {
+    apple: [{ url: "/icons/logo-180.png", sizes: "180x180", type: "image/png" }],
+  },
+};
+
+// viewport-fit=cover is what activates the env(safe-area-inset-*) already present in
+// globals.css. themeColor follows the OS scheme for the browser chrome; it does not
+// track the in-app theme override (System/Light/Dark) — syncing that via JS is a
+// Phase 2 polish. Width/initial-scale are restated because exporting viewport
+// replaces Next's default; zoom is left enabled for accessibility.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FAF8F5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1418" },
+  ],
 };
 
 export function generateStaticParams() {

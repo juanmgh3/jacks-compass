@@ -932,8 +932,13 @@ code, kbd, .mono {
      values overflow short phones, so gaps and the top/bottom padding shrink on
      short screens and only reach their full size on tall ones. */
   gap: clamp(var(--space-2), 2dvh, var(--space-6));
-  padding: clamp(var(--space-3), 2.5dvh, var(--space-5)) var(--space-6)
-    clamp(var(--space-4), 3dvh, var(--space-7));
+  /* top/bottom take the larger of the responsive value and the device safe-area
+     inset (active once viewport-fit=cover is set), so the wordmark clears the
+     status bar and the bottom-anchored recalibrate ghost clears the home indicator
+     when running standalone. */
+  padding: max(clamp(var(--space-3), 2.5dvh, var(--space-5)), env(safe-area-inset-top))
+    var(--space-6)
+    max(clamp(var(--space-4), 3dvh, var(--space-7)), env(safe-area-inset-bottom));
 }
 .jc-wordmark {
   padding-top: clamp(0px, 1.5dvh, var(--space-5));
