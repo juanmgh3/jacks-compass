@@ -27,6 +27,17 @@ const GEO_CELL_DECIMALS = 3;
 const QUERY_COORD_DECIMALS = 5;
 const RADIUS_LADDER_METERS = [1000, 3000, 9000, 25000] as const;
 const MAX_CANDIDATES = 8;
+// Upper bound on elements parsed from one Overpass response. This caps the parse
+// loop's work (haversine + candidate allocation), NOT the memory peak: the full
+// response is already materialized in heap by res.json() before this slice applies,
+// so a true size defense — a Content-Length check or byte-limited read before
+// json() — would be a separate mechanism (deferred, out of scope here).
+// Sizing: the radius ladder returns at the first non-empty radius, so the largest
+// legitimate response is a broad category (e.g. restaurant) at its first resolving
+// radius in a dense metropolis — ~10–15k elements by OSM density. 50k leaves
+// several× headroom so no real query is ever truncated (truncating could drop the
+// nearest, since Overpass does not order by distance).
+const MAX_RESPONSE_ELEMENTS = 50_000;
 const OVERPASS_TIMEOUT_S = 25;
 const FETCH_TIMEOUT_MS = 30_000;
 
@@ -108,13 +119,25 @@ type RawElement = {
   tags?: Record<string, unknown>;
 };
 
+function isValidLatLon(lat: number, lon: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lon >= -180 &&
+    lon <= 180
+  );
+}
+
 function extractPoint(
   el: RawElement,
 ): { lat: number; lon: number } | undefined {
   if (
     el.type === "node" &&
     typeof el.lat === "number" &&
-    typeof el.lon === "number"
+    typeof el.lon === "number" &&
+    isValidLatLon(el.lat, el.lon)
   ) {
     return { lat: el.lat, lon: el.lon };
   }
@@ -123,7 +146,8 @@ function extractPoint(
     el.center &&
     typeof el.center === "object" &&
     typeof el.center.lat === "number" &&
-    typeof el.center.lon === "number"
+    typeof el.center.lon === "number" &&
+    isValidLatLon(el.center.lat, el.center.lon)
   ) {
     return { lat: el.center.lat, lon: el.center.lon };
   }
@@ -148,7 +172,7 @@ export function parseOverpassResponse(
   if (!Array.isArray(elements)) return [];
 
   const candidates: OverpassCandidate[] = [];
-  for (const el of elements) {
+  for (const el of elements.slice(0, MAX_RESPONSE_ELEMENTS)) {
     if (!el || typeof el !== "object") continue;
     const point = extractPoint(el as RawElement);
     if (!point) continue;

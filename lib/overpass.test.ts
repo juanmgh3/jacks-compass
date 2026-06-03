@@ -191,6 +191,44 @@ describe("parseOverpassResponse", () => {
     expect(parseOverpassResponse({}, GRANADA)).toEqual([]);
     expect(parseOverpassResponse({ elements: "no" }, GRANADA)).toEqual([]);
   });
+
+  it("drops points with non-finite or out-of-range coordinates", () => {
+    const json = {
+      elements: [
+        { type: "node", lat: Number.NaN, lon: GRANADA.lon, tags: { name: "NaN" } },
+        { type: "node", lat: Infinity, lon: GRANADA.lon, tags: { name: "Inf" } },
+        { type: "node", lat: 91, lon: 0, tags: { name: "Lat>90" } },
+        { type: "node", lat: -91, lon: 0, tags: { name: "Lat<-90" } },
+        { type: "node", lat: 0, lon: 181, tags: { name: "Lon>180" } },
+        { type: "node", lat: 0, lon: -181, tags: { name: "Lon<-180" } },
+        {
+          type: "way",
+          center: { lat: 200, lon: 200 },
+          tags: { name: "Bad Center" },
+        },
+        {
+          type: "node",
+          lat: GRANADA.lat + 0.001,
+          lon: GRANADA.lon,
+          tags: { name: "Survivor" },
+        },
+      ],
+    };
+    const out = parseOverpassResponse(json, GRANADA);
+    expect(out).toHaveLength(1);
+    expect(out[0].name).toBe("Survivor");
+  });
+
+  it("caps the number of elements it parses (MAX_RESPONSE_ELEMENTS = 50000)", () => {
+    const elements = Array.from({ length: 50_001 }, (_, i) => ({
+      type: "node",
+      lat: GRANADA.lat + i * 1e-7, // stays well within range and finite
+      lon: GRANADA.lon,
+      tags: { name: `POI ${i}` },
+    }));
+    const out = parseOverpassResponse({ elements }, GRANADA);
+    expect(out).toHaveLength(50_000);
+  });
 });
 
 describe("cacheKey", () => {
