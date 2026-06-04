@@ -18,12 +18,12 @@
       "headline": "Nothing on the horizon.",
       "body": "No {wish} as far as I can see. Even I can't point to what isn't there — try another word."
     },
-    "connectionError": "[COPY: connection-error]",
-    "suggestionsLabel": "[COPY: suggestions-listbox-label]",
+    "connectionError": "The seas are rough between here and the map. Try that wish again.",
+    "suggestionsLabel": "Search suggestions",
     "revealHint": "Tap to reveal",
     "revealLabel": "Reveal the name of your destination",
-    "unnamedPoi": "[COPY: unnamed-poi]",
-    "distanceUnavailable": "[COPY: distance-unavailable]"
+    "unnamedPoi": "An unnamed spot",
+    "distanceUnavailable": "How far, I couldn't say."
   },
   "calibration": {
     "prompt": {

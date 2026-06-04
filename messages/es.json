@@ -18,12 +18,12 @@
       "headline": "Nada en el horizonte.",
       "body": "No hay {deseo} hasta donde alcanza la vista. Ni yo puedo apuntar a lo que no existe — prueba con otra palabra."
     },
-    "connectionError": "[COPY: connection-error]",
-    "suggestionsLabel": "[COPY: suggestions-listbox-label]",
+    "connectionError": "Hay marejada entre aquí y el mapa. Inténtalo de nuevo.",
+    "suggestionsLabel": "Sugerencias de búsqueda",
     "revealHint": "Toca para revelar",
     "revealLabel": "Revelar el nombre del destino",
-    "unnamedPoi": "[COPY: unnamed-poi]",
-    "distanceUnavailable": "[COPY: distance-unavailable]"
+    "unnamedPoi": "Un lugar sin nombre",
+    "distanceUnavailable": "A qué distancia, no sabría decirte."
   },
   "calibration": {
     "prompt": {
