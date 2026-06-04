@@ -7,10 +7,9 @@
 
 
 
-
-https://github.com/user-attachments/assets/353ad761-c3c4-455e-bd8c-f46518bb9eb6
-
-
+<div align="center">
+  <video src="https://github.com/user-attachments/assets/353ad761-c3c4-455e-bd8c-f46518bb9eb6" width="320"></video>
+</div>
 
 
 
