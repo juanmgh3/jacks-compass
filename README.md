@@ -5,10 +5,11 @@
   <p><a href="https://jacks-compass.vercel.app">Live demo →</a></p>
 </div>
 
-<!-- DEMO: drag a short screen recording (.mp4) of the app here — search → needle
-settling → phone turning while the needle holds its bearing. Record the installed
-PWA (no browser bar). GitHub embeds it as a player. Stills (light + dark) can go
-below as .png. -->
+
+
+https://github.com/user-attachments/assets/8d74fd58-ee39-4d6f-b2f8-df829f4a4c95
+
+
 
 ## What it is
 
