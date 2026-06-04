@@ -47,5 +47,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next|.*\\..*).*)"],
+  // Exclude API routes (own their responses, no locale), Next internals, and any
+  // path with a file extension. Without the `api` exclusion the locale redirect
+  // captures /api/* and breaks the Overpass proxy route handler.
+  matcher: ["/((?!api|_next|.*\\..*).*)"],
 };

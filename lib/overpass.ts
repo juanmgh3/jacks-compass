@@ -41,13 +41,12 @@ const MAX_RESPONSE_ELEMENTS = 50_000;
 const OVERPASS_TIMEOUT_S = 25;
 const FETCH_TIMEOUT_MS = 30_000;
 
-const OVERPASS_PRIMARY =
-  process.env.NEXT_PUBLIC_OVERPASS_URL ??
-  "https://overpass-api.de/api/interpreter";
-const OVERPASS_SECONDARY =
-  process.env.NEXT_PUBLIC_OVERPASS_URL_SECONDARY ??
-  "https://overpass.kumi.systems/api/interpreter";
-const OVERPASS_USER_AGENT = "jacks-compass/0.1.0";
+// The browser cannot reach Overpass directly: it strips the required User-Agent
+// (a forbidden request header) and Overpass's error responses omit CORS headers, so
+// every cross-origin read is blocked. All Overpass traffic goes through our
+// same-origin proxy (app/api/overpass/route.ts), which sets a real User-Agent
+// server-side and is CDN-cacheable as a GET.
+const OVERPASS_PROXY_PATH = "/api/overpass";
 
 const inFlight = new Map<string, Promise<OverpassResult>>();
 
@@ -196,16 +195,12 @@ export function parseOverpassResponse(
   return candidates;
 }
 
-async function fetchOverpassAt(
-  endpoint: string,
+async function fetchViaProxy(
   ql: string,
   signal?: AbortSignal,
 ): Promise<unknown> {
   const timeoutController = new AbortController();
-  const timer = setTimeout(
-    () => timeoutController.abort(),
-    FETCH_TIMEOUT_MS,
-  );
+  const timer = setTimeout(() => timeoutController.abort(), FETCH_TIMEOUT_MS);
   const onCallerAbort = () => timeoutController.abort();
   if (signal) {
     if (signal.aborted) timeoutController.abort();
@@ -213,34 +208,21 @@ async function fetchOverpassAt(
   }
 
   try {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent": OVERPASS_USER_AGENT,
-        Accept: "application/json",
+    const res = await fetch(
+      `${OVERPASS_PROXY_PATH}?data=${encodeURIComponent(ql)}`,
+      {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal: timeoutController.signal,
       },
-      body: "data=" + encodeURIComponent(ql),
-      signal: timeoutController.signal,
-    });
+    );
     if (!res.ok) {
-      throw new Error(`Overpass HTTP ${res.status}`);
+      throw new Error(`Overpass proxy HTTP ${res.status}`);
     }
     return await res.json();
   } finally {
     clearTimeout(timer);
     if (signal) signal.removeEventListener("abort", onCallerAbort);
-  }
-}
-
-async function fetchWithFallback(
-  ql: string,
-  signal?: AbortSignal,
-): Promise<unknown> {
-  try {
-    return await fetchOverpassAt(OVERPASS_PRIMARY, ql, signal);
-  } catch {
-    return await fetchOverpassAt(OVERPASS_SECONDARY, ql, signal);
   }
 }
 
@@ -253,7 +235,7 @@ async function runLadder(
     const ql = buildOverpassQuery(filters, origin, radius);
     let json: unknown;
     try {
-      json = await fetchWithFallback(ql, signal);
+      json = await fetchViaProxy(ql, signal);
     } catch {
       return { status: "connection-error" };
     }

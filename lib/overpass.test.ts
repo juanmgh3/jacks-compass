@@ -33,11 +33,6 @@ function jsonOk(body: unknown) {
   return { ok: true, status: 200, json: async () => body };
 }
 
-function decodeBody(body: unknown): string {
-  const raw = typeof body === "string" ? body : String(body);
-  return decodeURIComponent(raw.replace(/^data=/, ""));
-}
-
 beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
@@ -305,9 +300,8 @@ describe("searchOverpass — radius ladder", () => {
     expect(result.candidates).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledTimes(3);
 
-    const lastCall = fetchMock.mock.calls[2];
-    const lastInit = lastCall[1] as { body: unknown };
-    expect(decodeBody(lastInit.body)).toContain("around:9000");
+    const lastUrl = String(fetchMock.mock.calls[2][0]);
+    expect(decodeURIComponent(lastUrl)).toContain("around:9000");
   });
 
   it("returns no-results-in-range after exhausting the ladder", async () => {
@@ -329,10 +323,8 @@ describe("searchOverpass — radius ladder", () => {
 });
 
 describe("searchOverpass — connection error", () => {
-  it("falls back to the secondary endpoint, then bails without trying further radii", async () => {
-    fetchMock
-      .mockRejectedValueOnce(new TypeError("primary down"))
-      .mockRejectedValueOnce(new TypeError("secondary down"));
+  it("returns connection-error when the proxy request fails, without trying further radii", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("proxy down"));
 
     const result = await searchOverpass({
       filters: [[{ key: "connection", value: "fail" }]],
@@ -340,7 +332,7 @@ describe("searchOverpass — connection error", () => {
     });
 
     expect(result).toEqual({ status: "connection-error" });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(vi.mocked(cacheSet)).not.toHaveBeenCalled();
   });
 });
