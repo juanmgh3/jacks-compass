@@ -30,7 +30,7 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files 
 .env*
 
 # vercel
@@ -40,13 +40,13 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Internal docs (private, never commit)
+# Internal docs 
 CLAUDE.md
 ROADMAP.md
 docs/
 AUDIT.md
 
-# Claude Code local state (local only, never commit)
+# Claude Code local state 
 .claude/
 
 # Transient artifacts from design-system handoffs
@@ -54,10 +54,10 @@ AUDIT.md
 
 certificates
 
-# Local Overpass probe scripts (dev diagnostics, never committed)
+# Local Overpass probe scripts 
 scripts/probe-*.ts
 
-# Playwright MCP walk logs (dev verification artifacts, never committed)
+# Playwright MCP walk logs 
 .playwright-mcp/
 
 # Personal Obsidian-vault hooks (local only, never committed)
