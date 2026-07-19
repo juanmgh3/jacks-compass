@@ -1,10 +1,8 @@
 import type { MetadataRoute } from "next";
 
 // Web app manifest, served by Next as /manifest.webmanifest with an auto-injected
-// <link rel="manifest">. This is the one piece installability strictly requires
-// today (Chrome installs from the menu with no service worker since v108/v112; iOS
-// never needed one). No SW here on purpose — the automatic Android install banner
-// and offline support are Phase 3.
+// <link rel="manifest">. Installability pairs with the minimal service worker in
+// public/sw.js (static-asset caching, registered in production by SwRegistration).
 //
 // proxy.ts does not touch this route: its matcher excludes any path containing a
 // dot, and "manifest.webmanifest" has one, so the file is served directly (200, no
