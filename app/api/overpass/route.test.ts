@@ -83,22 +83,65 @@ describe("GET /api/overpass — input validation", () => {
   });
 });
 
-describe("GET /api/overpass — upstream failure", () => {
-  it("maps an Overpass non-2xx to 502 and does not cache it", async () => {
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 504, text: async () => "" });
-
-    const res = await GET(requestFor(VALID_QL));
-
-    expect(res.status).toBe(502);
-    expect(res.headers.get("cache-control")).toBe("no-store");
+describe("GET /api/overpass — upstream failure and retry", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
-  it("maps an upstream network error to 502", async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError("network down"));
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("retries a transient upstream failure and succeeds on the second attempt", async () => {
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 502, text: async () => "" })
+      .mockResolvedValueOnce(upstreamOk('{"elements":[]}'));
+
+    const res = await GET(requestFor(VALID_QL));
+
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('{"elements":[]}');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("maps an Overpass non-2xx on every attempt to 502 and does not cache it", async () => {
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 504, text: async () => "" })
+      .mockResolvedValueOnce({ ok: false, status: 504, text: async () => "" });
 
     const res = await GET(requestFor(VALID_QL));
 
     expect(res.status).toBe(502);
     expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("maps an upstream network error on every attempt to 502", async () => {
+    fetchMock
+      .mockRejectedValueOnce(new TypeError("network down"))
+      .mockRejectedValueOnce(new TypeError("network down"));
+
+    const res = await GET(requestFor(VALID_QL));
+
+    expect(res.status).toBe(502);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry once the client has aborted", async () => {
+    const controller = new AbortController();
+    const url = new URL("http://localhost/api/overpass");
+    url.searchParams.set("data", VALID_QL);
+    const request = new Request(url, { signal: controller.signal });
+
+    fetchMock.mockImplementationOnce(async () => {
+      controller.abort();
+      throw new DOMException("aborted", "AbortError");
+    });
+
+    const res = await GET(request);
+
+    expect(res.status).toBe(502);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
