@@ -19,6 +19,7 @@ import {
 } from "@/hooks/use-compass-search";
 import { useDegradedMode } from "@/hooks/use-degraded-mode";
 import { useGeolocation } from "@/hooks/use-geolocation";
+import { usePresenceSwap } from "@/hooks/use-presence-swap";
 import { type Locale } from "@/lib/i18n";
 import { IDLE_SUGGESTIONS } from "@/lib/idle-suggestions";
 
@@ -51,9 +52,14 @@ export function CompassSearch({
 
   const destination = state.status === "found" ? state.destination : null;
   const confused = state.status === "unrecognized";
+
+  // The readout holds the outgoing state through one exit fade before entering the
+  // next (keyed on status); the compass and combobox keep reading the live state.
+  const swap = usePresenceSwap(state, state.status);
+  const held = swap.value;
   const statusCopy =
-    state.status === "unrecognized" || state.status === "error"
-      ? copy[SEARCH_STATE_COPY[state.status]]
+    held.status === "unrecognized" || held.status === "error"
+      ? copy[SEARCH_STATE_COPY[held.status]]
       : null;
 
   return (
@@ -87,69 +93,77 @@ export function CompassSearch({
       />
 
       <div className="jc-readout">
-        {state.status === "found" ? (
-          <ResultInfo
-            destination={state.destination}
-            poiName={state.poiName}
-            origin={coords}
-            locale={locale}
-            copy={copy}
-            degraded={
-              degradedMode === "honest"
-                ? {
-                    headline: degradedCopy.found.headline,
-                    body: degradedCopy.found.body,
-                    tail: degradedCopy.found.tail,
-                  }
-                : undefined
-            }
-          />
-        ) : state.status === "searching" ? (
-          <div className="flex flex-col items-center gap-3">
-            <PuntasLoader size={46} />
-            <p className="jc-status">{copy.searching}</p>
-          </div>
-        ) : state.status === "empty" ? (
-          <div className="jc-empty">
-            <p className="jc-degraded-headline">{copy.empty.headline}</p>
-            <p className="jc-degraded-body">
-              {copy.empty.body.replace(
-                locale === "es" ? "{deseo}" : "{wish}",
-                state.term,
-              )}
-            </p>
-          </div>
-        ) : state.status === "idle" ? (
-          degradedMode === "honest" ? (
-            <div className="jc-degraded-rest">
-              <p className="jc-degraded-headline">{degradedCopy.rest.headline}</p>
-              <p className="jc-degraded-body">{degradedCopy.rest.body}</p>
+        <div
+          key={swap.displayedKey}
+          className="jc-readout-swap"
+          data-exiting={swap.exiting || undefined}
+        >
+          {held.status === "found" ? (
+            <ResultInfo
+              destination={held.destination}
+              poiName={held.poiName}
+              origin={coords}
+              locale={locale}
+              copy={copy}
+              degraded={
+                degradedMode === "honest"
+                  ? {
+                      headline: degradedCopy.found.headline,
+                      body: degradedCopy.found.body,
+                      tail: degradedCopy.found.tail,
+                    }
+                  : undefined
+              }
+            />
+          ) : held.status === "searching" ? (
+            <div className="flex flex-col items-center gap-3">
+              <PuntasLoader size={46} />
+              <p className="jc-status">{copy.searching}</p>
             </div>
-          ) : (
-            <div className="jc-idle-block">
-              <p className="jc-status idle">{copy.idleHint}</p>
-              {IDLE_SUGGESTIONS.length > 0 ? (
-                <div className="jc-idle-chips">
-                  {IDLE_SUGGESTIONS.map((wish) => {
-                    const term = locale === "es" ? wish.es : wish.en;
-                    return (
-                      <button
-                        key={term}
-                        type="button"
-                        className="jc-wish"
-                        onClick={() => submit(term)}
-                      >
-                        {term}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
+          ) : held.status === "empty" ? (
+            <div className="jc-empty">
+              <p className="jc-degraded-headline">{copy.empty.headline}</p>
+              <p className="jc-degraded-body">
+                {copy.empty.body.replace(
+                  locale === "es" ? "{deseo}" : "{wish}",
+                  held.term,
+                )}
+              </p>
             </div>
-          )
-        ) : statusCopy ? (
-          <p className="jc-status serif">{statusCopy}</p>
-        ) : null}
+          ) : held.status === "idle" ? (
+            degradedMode === "honest" ? (
+              <div className="jc-degraded-rest">
+                <p className="jc-degraded-headline">
+                  {degradedCopy.rest.headline}
+                </p>
+                <p className="jc-degraded-body">{degradedCopy.rest.body}</p>
+              </div>
+            ) : (
+              <div className="jc-idle-block">
+                <p className="jc-status idle">{copy.idleHint}</p>
+                {IDLE_SUGGESTIONS.length > 0 ? (
+                  <div className="jc-idle-chips">
+                    {IDLE_SUGGESTIONS.map((wish) => {
+                      const term = locale === "es" ? wish.es : wish.en;
+                      return (
+                        <button
+                          key={term}
+                          type="button"
+                          className="jc-wish"
+                          onClick={() => submit(term)}
+                        >
+                          {term}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            )
+          ) : statusCopy ? (
+            <p className="jc-status serif">{statusCopy}</p>
+          ) : null}
+        </div>
       </div>
 
       <button

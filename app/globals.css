@@ -917,8 +917,9 @@ code, kbd, .mono {
 
 /* ---------- Main screen · layout (handoff fichas 1–2, 8) ----------
    Top-anchored column so the wordmark, compass and search hold one fixed
-   vertical position across idle / searching / found. The readout zone reserves
-   a fixed height so state changes never shove the compass. The recalibrate ghost
+   vertical position across idle / searching / found. State changes never shove
+   the compass because it sits above the readout and the leftover height falls
+   below it (no reserved readout height). The recalibrate ghost
    sits at the bottom: the handoff frame pins it via a fixed device height, which
    we honour responsively with margin-top:auto. */
 .jc-main {
@@ -967,6 +968,54 @@ code, kbd, .mono {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+/* Hold-then-swap for the per-state readout: the incoming content mounts under a
+   fresh key and rises in; the outgoing content carries data-exiting for the ~140ms
+   hold and fades out first (JS drives the hold, this is the paired fade). Long-form
+   animation properties only — the shorthand once tripped a Turbopack compile hang. */
+.jc-readout-swap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation-name: jc-readout-enter;
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-out-soft);
+  animation-fill-mode: both;
+}
+.jc-readout-swap[data-exiting] {
+  animation-name: jc-readout-exit;
+  /* Coupled to PRESENCE_EXIT_MS in lib/presence-swap.ts — the JS hold unmounts
+     this node when the fade lands. Retune both together. */
+  animation-duration: var(--dur-quick);
+  animation-timing-function: var(--ease-in-out);
+  animation-fill-mode: forwards;
+  /* A visually-vanishing layer must not swallow taps meant for what replaces it. */
+  pointer-events: none;
+}
+@keyframes jc-readout-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes jc-readout-exit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jc-readout-swap,
+  .jc-readout-swap[data-exiting] {
+    animation-name: none;
+  }
 }
 .jc-recalibrate {
   flex-shrink: 0;
