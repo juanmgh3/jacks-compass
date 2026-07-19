@@ -17,6 +17,9 @@ type LiveCompassProps = {
   size?: number | string;
   destination?: Coordinates | null;
   confused?: boolean;
+  // Deliberate return to rest: when true (outside a found/searching result) the
+  // needle relaxes to screen-up (0°) rather than holding the last bearing.
+  atRest?: boolean;
   degradedMode?: DegradedMode;
   emptyNonce?: number;
   hesitationNonce?: number;
@@ -31,6 +34,7 @@ export function LiveCompass({
   size,
   destination = null,
   confused = false,
+  atRest = false,
   degradedMode,
   emptyNonce = 0,
   hesitationNonce = 0,
@@ -48,7 +52,10 @@ export function LiveCompass({
 
   // Needle target by mode:
   //  - honest: a fixed non-cardinal neutral — no heading, so no bearing; the
-  //    gesture channel breathes/sweeps it instead.
+  //    gesture channel breathes/sweeps it instead. Unaffected by atRest.
+  //  - atRest (mapRead/normal): screen-up rest (0°). In normal mode this is rest in
+  //    the DEVICE frame by design — the needle relaxes straight up on the dial
+  //    regardless of heading, rather than freezing on the last POI.
   //  - mapRead (desktop): the ABSOLUTE azimuth, no heading subtraction, since the
   //    rose is pinned north-up (screen-up = north).
   //  - normal: the bearing rotated into the device frame, tracking as it turns.
@@ -57,13 +64,15 @@ export function LiveCompass({
   const needleTarget =
     degradedMode === "honest"
       ? NEUTRAL_ANGLE
-      : degradedMode === "mapRead"
-        ? coords && destination
-          ? initialBearing(coords, destination)
-          : null
-        : coords && destination && heading !== null
-          ? relativeBearing(initialBearing(coords, destination), heading)
-          : null;
+      : atRest
+        ? 0
+        : degradedMode === "mapRead"
+          ? coords && destination
+            ? initialBearing(coords, destination)
+            : null
+          : coords && destination && heading !== null
+            ? relativeBearing(initialBearing(coords, destination), heading)
+            : null;
   const needleAngle = useContinuousAngle(needleTarget);
 
   // The lock eases the needle from its current angle to a freshly acquired
@@ -90,6 +99,9 @@ export function LiveCompass({
       animateNeedle={!needleSettled && degradedMode !== "honest"}
       onNeedleSettled={() => setNeedleSettled(true)}
       spin={confused}
+      // The lock-on pulse only belongs to a real aimed destination — rest states
+      // also park the needle at top now, and homecoming is not a "found it".
+      pulseEnabled={destination !== null}
       degradedMode={degradedMode}
       emptyNonce={emptyNonce}
       hesitationNonce={hesitationNonce}

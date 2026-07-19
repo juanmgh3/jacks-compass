@@ -11,6 +11,7 @@ import {
   type HesitationPlan,
 } from "@/lib/compass-hesitation";
 import {
+  aheadRepresentative,
   gaussian,
   hexToRgb,
   lerpRgb,
@@ -43,6 +44,12 @@ const PEAK_LENGTH = 1.5; // × — inner endpoint reach at peak
 const OPACITY_CEILING = 1.0; // max lit opacity
 const SPRING_STIFFNESS = 90;
 const SPRING_DAMPING = 9.5;
+// The confused-wish spin is spring-owned (no CSS animation). While spinning the loop
+// bypasses stepSpring and eases an angular velocity toward SPIN_RATE_DEG_S (one turn
+// per ~0.9s, the old --dur-horizon feel), first-order like ROSE_SMOOTHING_RATE. On
+// release the carried velocity decelerates into the lock — overshoot and bounce.
+const SPIN_RATE_DEG_S = 400; // degrees / second at full spin
+const SPIN_RAMP_RATE = 6; // 1/seconds — how fast the spin winds up (release hands off to the spring)
 // First-order low-pass on the ROSE angle only (the needle has its own spring). Rate
 // in 1/seconds: higher = snappier, more in phase with the needle. Frame-rate
 // independent via 1 - exp(-rate·dt). Retune on-device against the needle's feel.
@@ -111,6 +118,7 @@ type UseCompassReactiveParams = {
   roseAngleRef: RefObject<number>;
   needleTargetRef: RefObject<number>;
   spinningRef: RefObject<boolean>;
+  pulseEnabledRef: RefObject<boolean>;
   gestureRef: RefObject<NeedleGestureChannel>;
   enabled: boolean;
 };
@@ -144,6 +152,7 @@ export function useCompassReactive({
   roseAngleRef,
   needleTargetRef,
   spinningRef,
+  pulseEnabledRef,
   gestureRef,
   enabled,
 }: UseCompassReactiveParams): void {
@@ -186,6 +195,9 @@ export function useCompassReactive({
     let lastHesitationNonce = gestureRef.current.hesitationNonce;
     let wobble: { start: number } | null = null;
     let lastWobbleNonce = gestureRef.current.wobbleNonce;
+    // Tracks the spin flag across frames so the loop can detect the exact release
+    // frame and re-seat the spun angle onto the target once (magnetic recapture).
+    let wasSpinning = spinningRef.current ?? false;
 
     const nearestTickIndex = (needleAngle: number, rose: number): number => {
       let best = 0;
@@ -242,8 +254,8 @@ export function useCompassReactive({
       }
 
       // The hesitation theater scripts phases 1-2 (a re-trigger replans from the
-      // current scripted angle); the confused spin cancels it (CSS owns the
-      // transform there). Each scripted frame is mirrored into the spring state so
+      // current scripted angle); the confused spin cancels it (both are spring-owned
+      // now — see below). Each scripted frame is mirrored into the spring state so
       // the halo/pulse read one authoritative angle and an interruption resumes
       // cleanly. On completion the angle is normalized to within ±180° of the LIVE
       // target — visually identical mod 360, so no snap — and the spring closes
@@ -262,7 +274,20 @@ export function useCompassReactive({
       }
       if (hesitation && spinningRef.current) hesitation = null;
 
-      if (hesitation) {
+      const spinning = spinningRef.current ?? false;
+
+      if (spinning) {
+        // Spring-owned confused spin: ease an angular velocity toward SPIN_RATE_DEG_S
+        // (frame-rate-independent) and integrate it into the SAME spring state, so
+        // the halo/pulse keep reading one authoritative angle and the exit hands the
+        // velocity to stepSpring for free. Starting from the current spring.angle is
+        // what kills the entry snap the old CSS `from { 0deg }` animation caused.
+        const velocity =
+          spring.velocity +
+          (SPIN_RATE_DEG_S - spring.velocity) *
+            (1 - Math.exp(-SPIN_RAMP_RATE * dt));
+        spring = { angle: spring.angle + velocity * dt, velocity };
+      } else if (hesitation) {
         const scripted = hesitationAngle(now - hesitation.start, hesitation.plan);
         if (scripted.done) {
           const liveTarget = needleTargetRef.current ?? 0;
@@ -275,6 +300,20 @@ export function useCompassReactive({
           spring = { angle: scripted.angle, velocity: 0 };
         }
       } else {
+        // First frame after the spin releases: re-seat the accumulated angle onto
+        // the target representative ahead of the needle's actual travel direction —
+        // the needle catches AT the target and the carried velocity throws it past
+        // for the overshoot-and-bounce (magnetic recapture). NOT velocity-zeroed.
+        if (wasSpinning) {
+          spring = {
+            angle: aheadRepresentative(
+              spring.angle,
+              target,
+              Math.sign(spring.velocity) || 1,
+            ),
+            velocity: spring.velocity,
+          };
+        }
         spring = stepSpring(
           spring,
           target,
@@ -283,6 +322,8 @@ export function useCompassReactive({
           SPRING_DAMPING,
         );
       }
+      wasSpinning = spinning;
+
       if (beatSettling && Math.abs(spring.velocity) < BEAT_SETTLE_VEL) {
         beatSettling = false;
       }
@@ -294,12 +335,10 @@ export function useCompassReactive({
           : roseSmoothed +
             (roseTarget - roseSmoothed) * (1 - Math.exp(-ROSE_SMOOTHING_RATE * dt));
       const rose = roseSmoothed;
-      const spinning = spinningRef.current ?? false;
 
-      // While the confused-wish spin runs, the CSS animation owns the transform;
-      // the spring keeps advancing (so it resumes cleanly) but we don't write.
+      // The loop now always owns the needle transform — the confused spin included.
       const needleEl = needleGroupRef.current;
-      if (needleEl && !spinning) {
+      if (needleEl) {
         needleEl.setAttribute("transform", `rotate(${needleAngle.toFixed(3)})`);
       }
 
@@ -310,10 +349,17 @@ export function useCompassReactive({
       }
 
       // Edge-triggered pulse as the needle crosses the top, refractory-guarded.
-      // Suppressed while the theater spins the needle past top repeatedly — the
-      // pulse belongs to the real lock-on, which the spring performs afterwards.
+      // Suppressed while the theater spins the needle past top repeatedly, and
+      // whenever no destination is aimed (pulseEnabledRef) — with the rest states
+      // targeting 0° (top), an ungated pulse would celebrate every return home.
       const fromTop = Math.abs(wrap180(needleAngle));
-      if (armed && !spinning && !hesitation && fromTop < PULSE_TRIGGER_EPSILON_DEG) {
+      if (
+        armed &&
+        pulseEnabledRef.current &&
+        !spinning &&
+        !hesitation &&
+        fromTop < PULSE_TRIGGER_EPSILON_DEG
+      ) {
         pulse = { tickIndex: nearestTickIndex(needleAngle, rose), start: now };
         armed = false;
       } else if (fromTop > PULSE_REARM_EPSILON_DEG) {
@@ -397,6 +443,7 @@ export function useCompassReactive({
     roseAngleRef,
     needleTargetRef,
     spinningRef,
+    pulseEnabledRef,
     gestureRef,
   ]);
 }

@@ -52,6 +52,11 @@ export function CompassSearch({
 
   const destination = state.status === "found" ? state.destination : null;
   const confused = state.status === "unrecognized";
+  // Deliberate return to rest: outside found/searching the needle relaxes to its
+  // screen-up rest rather than staying frozen on the last POI. In `searching` the
+  // compass holds its last heading — it doesn't let go while thinking.
+  const needleAtRest =
+    state.status !== "found" && state.status !== "searching";
   const statusCopy =
     state.status === "unrecognized" || state.status === "error"
       ? copy[SEARCH_STATE_COPY[state.status]]
@@ -67,6 +72,7 @@ export function CompassSearch({
         size={size}
         destination={destination}
         confused={confused}
+        atRest={needleAtRest}
         degradedMode={degradedMode}
         emptyNonce={emptyNonce}
         hesitationNonce={hesitationNonce}

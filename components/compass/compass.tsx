@@ -217,6 +217,10 @@ type CompassProps = {
   // honest mode (no bearing to lock onto) and under reduced motion.
   hesitationNonce?: number;
   wobbleNonce?: number;
+  // The top-crossing pulse is the "found it" lock-on signal. With the rest states
+  // now targeting 0° (top), the caller must gate it on a real destination or every
+  // return-to-rest would fire the celebration.
+  pulseEnabled?: boolean;
   // While true (the onboarding needle-birth morph is playing over the dial), hold
   // the needle at its 0° rest and defer the honest-mode gestures, so the morph's
   // 0° landing and the live needle coincide. Releasing it seeds the honest entry
@@ -237,6 +241,7 @@ export function Compass({
   emptyNonce = 0,
   hesitationNonce = 0,
   wobbleNonce = 0,
+  pulseEnabled = true,
   holdNeedleAtRest = false,
   overlay,
 }: CompassProps) {
@@ -251,6 +256,7 @@ export function Compass({
   const roseAngleRef = useRef(effectiveRoseAngle);
   const needleTargetRef = useRef(needleAngle);
   const spinningRef = useRef(spin);
+  const pulseEnabledRef = useRef(pulseEnabled);
   const gestureRef = useRef<NeedleGestureChannel>({
     tremor: false,
     beat: null,
@@ -271,6 +277,7 @@ export function Compass({
     roseAngleRef.current = effectiveRoseAngle;
     needleTargetRef.current = holdNeedleAtRest ? 0 : needleAngle;
     spinningRef.current = spin;
+    pulseEnabledRef.current = pulseEnabled;
   });
 
   const reducedMotion = usePrefersReducedMotion();
@@ -328,6 +335,7 @@ export function Compass({
     roseAngleRef,
     needleTargetRef,
     spinningRef,
+    pulseEnabledRef,
     gestureRef,
     enabled: !reducedMotion,
   });
@@ -340,11 +348,7 @@ export function Compass({
 
   const needleClassName = [
     "jc-needle",
-    spin
-      ? "jc-needle-spin"
-      : reducedMotion && animateNeedle
-        ? "jc-needle-lock"
-        : null,
+    reducedMotion && animateNeedle ? "jc-needle-lock" : null,
   ]
     .filter(Boolean)
     .join(" ");
