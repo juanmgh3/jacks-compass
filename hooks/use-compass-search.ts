@@ -42,6 +42,7 @@ export type SearchCopy = {
   revealLabel: string;
   unnamedPoi: string;
   distanceUnavailable: string;
+  arrivalHeadline: string;
 };
 
 // The flat single-line states map to one copy key each. found renders through

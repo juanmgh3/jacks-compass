@@ -17,6 +17,7 @@ type LiveCompassProps = {
   size?: number | string;
   destination?: Coordinates | null;
   confused?: boolean;
+  arrived?: boolean;
   degradedMode?: DegradedMode;
   emptyNonce?: number;
   // The onboarding needle-birth overlay, and the flag that holds the live needle at
@@ -29,6 +30,7 @@ export function LiveCompass({
   size,
   destination = null,
   confused = false,
+  arrived = false,
   degradedMode,
   emptyNonce = 0,
   overlay,
@@ -47,7 +49,8 @@ export function LiveCompass({
   //    gesture channel breathes/sweeps it instead.
   //  - mapRead (desktop): the ABSOLUTE azimuth, no heading subtraction, since the
   //    rose is pinned north-up (screen-up = north).
-  //  - normal: the bearing rotated into the device frame, tracking as it turns.
+  //  - normal: the bearing rotated into the device frame, tracking as it turns,
+  //    unless arrived — then the needle rests at neutral while the rose keeps north.
   // Null (no destination/coords/heading) holds the needle inert; useContinuousAngle
   // tracks seam-safe and survives a transient sensor dropout by holding the last value.
   const needleTarget =
@@ -57,9 +60,11 @@ export function LiveCompass({
         ? coords && destination
           ? initialBearing(coords, destination)
           : null
-        : coords && destination && heading !== null
-          ? relativeBearing(initialBearing(coords, destination), heading)
-          : null;
+        : arrived
+          ? NEUTRAL_ANGLE
+          : coords && destination && heading !== null
+            ? relativeBearing(initialBearing(coords, destination), heading)
+            : null;
   const needleAngle = useContinuousAngle(needleTarget);
 
   // The lock eases the needle from its current angle to a freshly acquired

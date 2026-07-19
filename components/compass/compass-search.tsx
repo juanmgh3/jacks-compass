@@ -19,6 +19,8 @@ import {
 } from "@/hooks/use-compass-search";
 import { useDegradedMode } from "@/hooks/use-degraded-mode";
 import { useGeolocation } from "@/hooks/use-geolocation";
+import { isArrived } from "@/lib/arrival";
+import { haversineDistance, type Coordinates } from "@/lib/bearing";
 import { type Locale } from "@/lib/i18n";
 import { IDLE_SUGGESTIONS } from "@/lib/idle-suggestions";
 
@@ -51,6 +53,24 @@ export function CompassSearch({
 
   const destination = state.status === "found" ? state.destination : null;
   const confused = state.status === "unrecognized";
+
+  // Arrival: within ARRIVAL_ENTER_M of the found POI the needle rests and the
+  // name auto-reveals, with hysteresis so GPS jitter near the threshold can't
+  // flap the state. Reset on each new destination via adjust-state-during-render
+  // (the same pattern LiveCompass uses to re-lock the needle), not an effect.
+  const [arrived, setArrived] = useState(false);
+  const [arrivalDestination, setArrivalDestination] =
+    useState<Coordinates | null>(null);
+  let arrivedBase = arrived;
+  if (destination !== arrivalDestination) {
+    setArrivalDestination(destination);
+    arrivedBase = false;
+  }
+  const distanceMeters =
+    destination && coords ? haversineDistance(coords, destination) : null;
+  const arrivedNow = isArrived(distanceMeters, arrivedBase);
+  if (arrivedNow !== arrived) setArrived(arrivedNow);
+
   const statusCopy =
     state.status === "unrecognized" || state.status === "error"
       ? copy[SEARCH_STATE_COPY[state.status]]
@@ -66,6 +86,7 @@ export function CompassSearch({
         size={size}
         destination={destination}
         confused={confused}
+        arrived={arrivedNow}
         degradedMode={degradedMode}
         emptyNonce={emptyNonce}
         birthActive={birthActive}
@@ -88,22 +109,28 @@ export function CompassSearch({
 
       <div className="jc-readout">
         {state.status === "found" ? (
-          <ResultInfo
-            destination={state.destination}
-            poiName={state.poiName}
-            origin={coords}
-            locale={locale}
-            copy={copy}
-            degraded={
-              degradedMode === "honest"
-                ? {
-                    headline: degradedCopy.found.headline,
-                    body: degradedCopy.found.body,
-                    tail: degradedCopy.found.tail,
-                  }
-                : undefined
-            }
-          />
+          <>
+            {arrivedNow ? (
+              <p className="jc-status serif">{copy.arrivalHeadline}</p>
+            ) : null}
+            <ResultInfo
+              destination={state.destination}
+              poiName={state.poiName}
+              origin={coords}
+              locale={locale}
+              copy={copy}
+              forceReveal={arrivedNow}
+              degraded={
+                degradedMode === "honest"
+                  ? {
+                      headline: degradedCopy.found.headline,
+                      body: degradedCopy.found.body,
+                      tail: degradedCopy.found.tail,
+                    }
+                  : undefined
+              }
+            />
+          </>
         ) : state.status === "searching" ? (
           <div className="flex flex-col items-center gap-3">
             <PuntasLoader size={46} />

@@ -23,7 +23,8 @@
     "revealHint": "Toca para revelar",
     "revealLabel": "Revelar el nombre del destino",
     "unnamedPoi": "Un lugar sin nombre",
-    "distanceUnavailable": "A qué distancia, no sabría decirte."
+    "distanceUnavailable": "A qué distancia, no sabría decirte.",
+    "arrivalHeadline": "Has llegado. La brújula descansa."
   },
   "calibration": {
     "prompt": {
