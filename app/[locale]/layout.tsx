@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { PermissionGate } from "@/components/permissions/permission-gate";
+import { SwRegistration } from "@/components/pwa/sw-registration";
 import { isLocale, LOCALES } from "@/lib/i18n";
 import { ONBOARDING_INIT_SCRIPT } from "@/lib/onboarding";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -109,6 +110,7 @@ export default async function LocaleLayout({
       suppressHydrationWarning
     >
       <body className="min-h-dvh flex flex-col">
+        <SwRegistration />
         {/* No-flash theme init: a build-time constant (no user input), run
             synchronously before first paint to set the resolved theme and freeze
             transitions for the first frame. On a locale soft-nav the layout
