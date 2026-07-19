@@ -15,7 +15,13 @@ const OVERPASS_ENDPOINT =
 // Overpass etiquette asks for an identifying User-Agent with a contact URL.
 const OVERPASS_USER_AGENT =
   "jacks-compass/0.1.0 (+https://jacks-compass.vercel.app)";
-const UPSTREAM_TIMEOUT_MS = 30_000;
+// The public Overpass instance fails transiently under load (observed in prod:
+// bursts of upstream errors that clear within minutes). One short-backoff retry
+// absorbs those blips; a sustained outage still surfaces as 502. Per-attempt
+// budget: 2 × 12s + backoff stays under the client's own 30s fetch timeout.
+const UPSTREAM_ATTEMPTS = 2;
+const RETRY_BACKOFF_MS = 400;
+const ATTEMPT_TIMEOUT_MS = 12_000;
 // Generous ceiling for our category queries (a few hundred bytes is typical). Caps
 // what this public endpoint will relay to Overpass.
 const MAX_QUERY_LENGTH = 4_000;
@@ -45,40 +51,63 @@ export async function GET(request: Request): Promise<Response> {
     return errorResponse("Query must be an Overpass [out:json] request.", 400);
   }
 
-  const timeoutController = new AbortController();
-  const timer = setTimeout(() => timeoutController.abort(), UPSTREAM_TIMEOUT_MS);
-  const onClientAbort = () => timeoutController.abort();
-  request.signal.addEventListener("abort", onClientAbort);
+  let lastFailure = "no attempt made";
 
-  try {
-    const upstream = await fetch(OVERPASS_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent": OVERPASS_USER_AGENT,
-        Accept: "application/json",
-      },
-      body: "data=" + encodeURIComponent(query),
-      signal: timeoutController.signal,
-    });
-
-    if (!upstream.ok) {
-      return errorResponse(`Overpass responded ${upstream.status}.`, 502);
+  for (let attempt = 1; attempt <= UPSTREAM_ATTEMPTS; attempt += 1) {
+    if (request.signal.aborted) break;
+    if (attempt > 1) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_BACKOFF_MS));
+      if (request.signal.aborted) break;
     }
 
-    const payload = await upstream.text();
-    return new Response(payload, {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": CACHE_CONTROL,
-      },
-    });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : "unknown error";
-    return errorResponse(`Overpass request failed: ${reason}.`, 502);
-  } finally {
-    clearTimeout(timer);
-    request.signal.removeEventListener("abort", onClientAbort);
+    const attemptController = new AbortController();
+    const timer = setTimeout(
+      () => attemptController.abort(),
+      ATTEMPT_TIMEOUT_MS,
+    );
+    const onClientAbort = () => attemptController.abort();
+    request.signal.addEventListener("abort", onClientAbort);
+
+    try {
+      const upstream = await fetch(OVERPASS_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "User-Agent": OVERPASS_USER_AGENT,
+          Accept: "application/json",
+        },
+        body: "data=" + encodeURIComponent(query),
+        signal: attemptController.signal,
+      });
+
+      if (upstream.ok) {
+        const payload = await upstream.text();
+        return new Response(payload, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": CACHE_CONTROL,
+          },
+        });
+      }
+
+      lastFailure = `Overpass responded ${upstream.status}`;
+    } catch (error) {
+      lastFailure =
+        error instanceof Error
+          ? `Overpass request failed: ${error.message}`
+          : "Overpass request failed: unknown error";
+    } finally {
+      clearTimeout(timer);
+      request.signal.removeEventListener("abort", onClientAbort);
+    }
+
+    // Operational log, deliberately kept: Vercel runtime logs are the only place
+    // upstream failure detail is visible (the 502 body never reaches the logs).
+    console.error(
+      `overpass upstream attempt ${attempt}/${UPSTREAM_ATTEMPTS}: ${lastFailure}`,
+    );
   }
+
+  return errorResponse(`${lastFailure}.`, 502);
 }
