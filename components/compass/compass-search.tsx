@@ -39,7 +39,8 @@ export function CompassSearch({
   wordmark,
   calibration,
 }: CompassSearchProps) {
-  const { state, submit, emptyNonce } = useCompassSearch();
+  const { state, submit, emptyNonce, hesitationNonce, wobbleNonce } =
+    useCompassSearch();
   const { coords } = useGeolocation();
   const degradedMode = useDegradedMode() ?? undefined;
   const [query, setQuery] = useState("");
@@ -68,6 +69,8 @@ export function CompassSearch({
         confused={confused}
         degradedMode={degradedMode}
         emptyNonce={emptyNonce}
+        hesitationNonce={hesitationNonce}
+        wobbleNonce={wobbleNonce}
         birthActive={birthActive}
         overlay={
           birthActive ? (

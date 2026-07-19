@@ -213,6 +213,10 @@ type CompassProps = {
   spin?: boolean;
   degradedMode?: DegradedMode;
   emptyNonce?: number;
+  // Joke-search theater triggers, same nonce contract as emptyNonce. Ignored in
+  // honest mode (no bearing to lock onto) and under reduced motion.
+  hesitationNonce?: number;
+  wobbleNonce?: number;
   // While true (the onboarding needle-birth morph is playing over the dial), hold
   // the needle at its 0° rest and defer the honest-mode gestures, so the morph's
   // 0° landing and the live needle coincide. Releasing it seeds the honest entry
@@ -231,6 +235,8 @@ export function Compass({
   spin = false,
   degradedMode,
   emptyNonce = 0,
+  hesitationNonce = 0,
+  wobbleNonce = 0,
   holdNeedleAtRest = false,
   overlay,
 }: CompassProps) {
@@ -249,9 +255,13 @@ export function Compass({
     tremor: false,
     beat: null,
     sweepNonce: 0,
+    hesitationNonce: 0,
+    wobbleNonce: 0,
   });
   const prevHonestActiveRef = useRef(false);
   const prevEmptyNonceRef = useRef(emptyNonce);
+  const prevHesitationNonceRef = useRef(hesitationNonce);
+  const prevWobbleNonceRef = useRef(wobbleNonce);
 
   // Refs feed the rAF loop the live values without re-subscribing each render.
   // Written in an effect (not during render) so they update after each commit;
@@ -291,6 +301,21 @@ export function Compass({
       gestureRef.current.sweepNonce += 1;
     }
   }, [emptyNonce, reducedMotion]);
+
+  // Joke-search theater, same forwarding shape as the sweep. Honest mode aims no
+  // bearing, so both triggers are swallowed there (refs still advance, so leaving
+  // honest mode later can't replay a stale bump).
+  useEffect(() => {
+    const swallow = reducedMotion || degradedMode === "honest";
+    if (hesitationNonce !== prevHesitationNonceRef.current) {
+      prevHesitationNonceRef.current = hesitationNonce;
+      if (!swallow) gestureRef.current.hesitationNonce += 1;
+    }
+    if (wobbleNonce !== prevWobbleNonceRef.current) {
+      prevWobbleNonceRef.current = wobbleNonce;
+      if (!swallow) gestureRef.current.wobbleNonce += 1;
+    }
+  }, [hesitationNonce, wobbleNonce, reducedMotion, degradedMode]);
 
   // In motion mode the rAF owns the needle transform + tick halo; reduced motion
   // keeps the prop-driven transform + CSS lock and a static brightness-only halo.

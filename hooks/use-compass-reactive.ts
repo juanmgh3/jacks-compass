@@ -4,6 +4,13 @@ import { useEffect } from "react";
 import type { RefObject } from "react";
 
 import {
+  hesitationAngle,
+  planHesitation,
+  WOBBLE_DURATION_MS,
+  wobbleOffset,
+  type HesitationPlan,
+} from "@/lib/compass-hesitation";
+import {
   gaussian,
   hexToRgb,
   lerpRgb,
@@ -19,8 +26,9 @@ import {
 // Reactive compass effect module
 // One requestAnimationFrame loop drives: (1) a damped-spring needle follower,
 // (2) a first-order low-pass that smooths the rose angle (raw magnetometer noise),
-// (3) a gaussian brightness/length halo on the ticks nearest the needle, and
-// (4) an edge-triggered pulse as the needle crosses the top. The halo and pulse
+// (3) a gaussian brightness/length halo on the ticks nearest the needle,
+// (4) an edge-triggered pulse as the needle crosses the top, and (5) the
+// joke-search hesitation theater (lib/compass-hesitation.ts). The halo and pulse
 // read the needle's LIVE sprung angle against the SMOOTHED rose, so the lit ticks
 // and the visible rose never disagree. All writes are imperative (refs / inline
 // style / attributes) — never per-tick setState. The constants below are meant to
@@ -73,6 +81,11 @@ export type NeedleGestureChannel = {
   tremor: boolean;
   beat: number | null;
   sweepNonce: number;
+  // Joke-search theater (lib/compass-hesitation.ts): hesitationNonce scripts the
+  // full descontrol→frenado run then hands the needle back to the spring;
+  // wobbleNonce layers the brief repeat-joke vacillation as a target offset.
+  hesitationNonce: number;
+  wobbleNonce: number;
 };
 
 export type ReactiveTick = {
@@ -169,6 +182,10 @@ export function useCompassReactive({
     let sweep: { start: number } | null = null;
     let lastSweepNonce = gestureRef.current.sweepNonce;
     let beatSettling = false;
+    let hesitation: { plan: HesitationPlan; start: number } | null = null;
+    let lastHesitationNonce = gestureRef.current.hesitationNonce;
+    let wobble: { start: number } | null = null;
+    let lastWobbleNonce = gestureRef.current.wobbleNonce;
 
     const nearestTickIndex = (needleAngle: number, rose: number): number => {
       let best = 0;
@@ -214,14 +231,58 @@ export function useCompassReactive({
         if (progress >= 1) sweep = null;
         else target += sweepOffset(progress, SWEEP_PEAK_DEG);
       }
+      if (gesture.wobbleNonce !== lastWobbleNonce) {
+        lastWobbleNonce = gesture.wobbleNonce;
+        if (!spinningRef.current) wobble = { start: now };
+      }
+      if (wobble) {
+        const elapsed = now - wobble.start;
+        if (elapsed >= WOBBLE_DURATION_MS) wobble = null;
+        else target += wobbleOffset(elapsed);
+      }
 
-      spring = stepSpring(
-        spring,
-        target,
-        dt,
-        SPRING_STIFFNESS,
-        SPRING_DAMPING,
-      );
+      // The hesitation theater scripts phases 1-2 (a re-trigger replans from the
+      // current scripted angle); the confused spin cancels it (CSS owns the
+      // transform there). Each scripted frame is mirrored into the spring state so
+      // the halo/pulse read one authoritative angle and an interruption resumes
+      // cleanly. On completion the angle is normalized to within ±180° of the LIVE
+      // target — visually identical mod 360, so no snap — and the spring closes
+      // the remaining lead-in: the overshoot-and-lock fijación is real physics.
+      if (gesture.hesitationNonce !== lastHesitationNonce) {
+        lastHesitationNonce = gesture.hesitationNonce;
+        if (!spinningRef.current) {
+          const from = hesitation
+            ? hesitationAngle(now - hesitation.start, hesitation.plan).angle
+            : spring.angle;
+          hesitation = {
+            plan: planHesitation(from, needleTargetRef.current ?? 0),
+            start: now,
+          };
+        }
+      }
+      if (hesitation && spinningRef.current) hesitation = null;
+
+      if (hesitation) {
+        const scripted = hesitationAngle(now - hesitation.start, hesitation.plan);
+        if (scripted.done) {
+          const liveTarget = needleTargetRef.current ?? 0;
+          spring = {
+            angle: liveTarget + wrap180(scripted.angle - liveTarget),
+            velocity: 0,
+          };
+          hesitation = null;
+        } else {
+          spring = { angle: scripted.angle, velocity: 0 };
+        }
+      } else {
+        spring = stepSpring(
+          spring,
+          target,
+          dt,
+          SPRING_STIFFNESS,
+          SPRING_DAMPING,
+        );
+      }
       if (beatSettling && Math.abs(spring.velocity) < BEAT_SETTLE_VEL) {
         beatSettling = false;
       }
@@ -249,8 +310,10 @@ export function useCompassReactive({
       }
 
       // Edge-triggered pulse as the needle crosses the top, refractory-guarded.
+      // Suppressed while the theater spins the needle past top repeatedly — the
+      // pulse belongs to the real lock-on, which the spring performs afterwards.
       const fromTop = Math.abs(wrap180(needleAngle));
-      if (armed && !spinning && fromTop < PULSE_TRIGGER_EPSILON_DEG) {
+      if (armed && !spinning && !hesitation && fromTop < PULSE_TRIGGER_EPSILON_DEG) {
         pulse = { tickIndex: nearestTickIndex(needleAngle, rose), start: now };
         armed = false;
       } else if (fromTop > PULSE_REARM_EPSILON_DEG) {

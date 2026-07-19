@@ -19,6 +19,8 @@ type LiveCompassProps = {
   confused?: boolean;
   degradedMode?: DegradedMode;
   emptyNonce?: number;
+  hesitationNonce?: number;
+  wobbleNonce?: number;
   // The onboarding needle-birth overlay, and the flag that holds the live needle at
   // 0° rest underneath it until the morph lands and hands off.
   overlay?: ReactNode;
@@ -31,6 +33,8 @@ export function LiveCompass({
   confused = false,
   degradedMode,
   emptyNonce = 0,
+  hesitationNonce = 0,
+  wobbleNonce = 0,
   overlay,
   birthActive = false,
 }: LiveCompassProps) {
@@ -88,6 +92,8 @@ export function LiveCompass({
       spin={confused}
       degradedMode={degradedMode}
       emptyNonce={emptyNonce}
+      hesitationNonce={hesitationNonce}
+      wobbleNonce={wobbleNonce}
       holdNeedleAtRest={birthActive}
       overlay={overlay}
     />
