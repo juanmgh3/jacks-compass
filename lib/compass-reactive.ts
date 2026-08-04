@@ -11,6 +11,25 @@ export function wrap180(deg: number): number {
   return shortestRotation(0, deg);
 }
 
+// The confused-wish spin hand-off. When the spring-owned spin releases, the needle
+// must resume toward the live target WITHOUT unwinding — keep turning the way it was
+// spinning until it reaches the target, then let the spring decelerate into it
+// (overshoot + bounce = "magnetic recapture"). This returns the mod-360
+// representative of `target` that lies AHEAD of `angle` in the spin direction: for
+// positive `direction` the representative in the half-open interval
+// (angle, angle + 360]; for negative direction, in [angle - 360, angle).
+export function aheadRepresentative(
+  angle: number,
+  target: number,
+  direction: number,
+): number {
+  const raw = (((target - angle) % 360) + 360) % 360; // [0, 360)
+  if (direction >= 0) {
+    return angle + (raw === 0 ? 360 : raw);
+  }
+  return angle + (raw === 0 ? -360 : raw - 360);
+}
+
 // Unnormalized gaussian falloff peaking at 1 when d === 0. `sigma` is the
 // half-width in degrees; the reactive layer feeds it the angular distance from a
 // tick to the needle.

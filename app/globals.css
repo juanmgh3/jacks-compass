@@ -581,40 +581,21 @@ code, kbd, .mono {
 
 /* ---------- Compass · needle motion ----------
    In motion mode the rombo's transform is owned by use-compass-reactive's rAF
-   spring (direct attribute writes), so .jc-needle declares no transition. The
-   lock-on transition is the reduced-motion fallback only: the needle eases once
-   from rest to a freshly acquired bearing, then LiveCompass drops the class.
-   .jc-needle-spin is the unrecognized-wish gesture; while it runs the rAF yields
-   the transform to this animation. Long-form properties per the Turbopack note. */
+   spring (direct attribute writes), so .jc-needle declares no transition. That
+   spring also owns the unrecognized-wish spin now (no CSS animation), so under
+   reduced motion the confused state simply doesn't spin. The lock-on transition
+   is the reduced-motion fallback only: the needle eases once from rest to a freshly
+   acquired bearing, then LiveCompass drops the class. */
 .jc-needle { transition-property: none; }
 .jc-needle-lock {
   transition-property: transform;
   transition-duration: var(--dur-considered);
   transition-timing-function: var(--ease-compass);
 }
-@keyframes jc-needle-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-.jc-needle-spin {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation-name: jc-needle-spin;
-  animation-duration: var(--dur-horizon);
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .jc-needle-lock {
     transition-property: none;
-  }
-  .jc-needle-spin {
-    animation-name: none;
   }
 }
 
