@@ -19,6 +19,7 @@
       "body": "No {wish} as far as I can see. Even I can't point to what isn't there — try another word."
     },
     "connectionError": "The seas are rough between here and the map. Try that wish again.",
+    "rateLimited": "Too many hands at the charts. Give it a moment before asking again.",
     "suggestionsLabel": "Search suggestions",
     "revealHint": "Tap to reveal",
     "revealLabel": "Reveal the name of your destination",

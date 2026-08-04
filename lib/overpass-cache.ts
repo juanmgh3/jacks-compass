@@ -42,6 +42,9 @@ function ttlForStatus(status: OverpassResult["status"]): number | null {
     case "no-results-in-range":
       return EMPTY_CACHE_TTL_MS;
     case "connection-error":
+    // A rate limit is a temporary refusal, not an answer about this place —
+    // caching it would keep serving "wait" long after the slot freed up.
+    case "rate-limited":
       return null;
   }
 }

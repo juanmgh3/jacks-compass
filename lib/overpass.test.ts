@@ -337,6 +337,41 @@ describe("searchOverpass — connection error", () => {
   });
 });
 
+describe("searchOverpass — rate limit", () => {
+  it("reports a proxy 429 as rate-limited, not as a connection error", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 429,
+      json: async () => ({ error: "Overpass responded 429." }),
+    });
+
+    const result = await searchOverpass({
+      filters: [[{ key: "rate", value: "limited" }]],
+      origin: GRANADA,
+    });
+
+    expect(result).toEqual({ status: "rate-limited" });
+  });
+
+  it("stops the radius ladder and caches nothing when rate-limited", async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({ error: "Overpass responded 429." }),
+    });
+
+    await searchOverpass({
+      filters: [[{ key: "rate", value: "ladder" }]],
+      origin: GRANADA,
+    });
+
+    // A wider radius is a heavier query — climbing the ladder while rate-limited
+    // would only deepen the limit.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(cacheSet)).not.toHaveBeenCalled();
+  });
+});
+
 describe("searchOverpass — cache", () => {
   it("returns the cached result without fetching when cacheGet hits", async () => {
     const cached = {

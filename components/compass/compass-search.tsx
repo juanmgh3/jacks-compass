@@ -95,7 +95,9 @@ export function CompassSearch({
   const held = swap.value.state;
   const heldArrived = swap.value.arrived;
   const statusCopy =
-    held.status === "unrecognized" || held.status === "error"
+    held.status === "unrecognized" ||
+    held.status === "error" ||
+    held.status === "rateLimited"
       ? copy[SEARCH_STATE_COPY[held.status]]
       : null;
 

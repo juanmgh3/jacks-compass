@@ -22,6 +22,16 @@ const OVERPASS_USER_AGENT =
 const UPSTREAM_ATTEMPTS = 2;
 const RETRY_BACKOFF_MS = 400;
 const ATTEMPT_TIMEOUT_MS = 12_000;
+// Rate limiting is the one upstream failure a retry makes WORSE: Overpass hands out
+// a small number of per-IP slots, and asking again 400ms later just burns the next
+// one. So a 429 breaks the loop immediately and is relayed as a 429 — not folded
+// into the 502 "bad gateway" bucket, which would tell the client (and the user) that
+// the connection failed when in fact the answer was "not so fast".
+const TOO_MANY_REQUESTS = 429;
+const BAD_GATEWAY = 502;
+// Overpass may state when a slot frees up; pass it through so the client can wait
+// that long instead of guessing.
+const RETRY_AFTER_HEADER = "Retry-After";
 // Generous ceiling for our category queries (a few hundred bytes is typical). Caps
 // what this public endpoint will relay to Overpass.
 const MAX_QUERY_LENGTH = 4_000;
@@ -31,10 +41,17 @@ const REQUIRED_QUERY_PREFIX = "[out:json]";
 // drop in upstream calls.
 const CACHE_CONTROL = "public, s-maxage=600, stale-while-revalidate=86400";
 
-function errorResponse(message: string, status: number): Response {
+function errorResponse(
+  message: string,
+  status: number,
+  extraHeaders?: Record<string, string>,
+): Response {
   return Response.json(
     { error: message },
-    { status, headers: { "Cache-Control": "no-store" } },
+    {
+      status,
+      headers: { "Cache-Control": "no-store", ...extraHeaders },
+    },
   );
 }
 
@@ -52,6 +69,8 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   let lastFailure = "no attempt made";
+  let retryAfter: string | null = null;
+  let rateLimited = false;
 
   for (let attempt = 1; attempt <= UPSTREAM_ATTEMPTS; attempt += 1) {
     if (request.signal.aborted) break;
@@ -92,6 +111,10 @@ export async function GET(request: Request): Promise<Response> {
       }
 
       lastFailure = `Overpass responded ${upstream.status}`;
+      if (upstream.status === TOO_MANY_REQUESTS) {
+        rateLimited = true;
+        retryAfter = upstream.headers?.get(RETRY_AFTER_HEADER) ?? null;
+      }
     } catch (error) {
       lastFailure =
         error instanceof Error
@@ -107,7 +130,16 @@ export async function GET(request: Request): Promise<Response> {
     console.error(
       `overpass upstream attempt ${attempt}/${UPSTREAM_ATTEMPTS}: ${lastFailure}`,
     );
+
+    if (rateLimited) break;
   }
 
-  return errorResponse(`${lastFailure}.`, 502);
+  if (rateLimited) {
+    return errorResponse(
+      `${lastFailure}.`,
+      TOO_MANY_REQUESTS,
+      retryAfter ? { [RETRY_AFTER_HEADER]: retryAfter } : undefined,
+    );
+  }
+  return errorResponse(`${lastFailure}.`, BAD_GATEWAY);
 }

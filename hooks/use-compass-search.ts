@@ -19,7 +19,11 @@ export type SearchState =
     }
   | { status: "unrecognized" }
   | { status: "empty"; term: string }
-  | { status: "error" };
+  | { status: "error" }
+  // Distinct from `error`: Overpass answered, and its answer was "wait". Sharing
+  // the connection-failure copy would nudge the user into retrying immediately,
+  // which is precisely what extends a rate limit.
+  | { status: "rateLimited" };
 
 export type UseCompassSearch = {
   state: SearchState;
@@ -42,6 +46,7 @@ export type SearchCopy = {
   unrecognized: string;
   empty: { headline: string; body: string };
   connectionError: string;
+  rateLimited: string;
   suggestionsLabel: string;
   revealHint: string;
   revealLabel: string;
@@ -57,6 +62,7 @@ export const SEARCH_STATE_COPY = {
   searching: "searching",
   unrecognized: "unrecognized",
   error: "connectionError",
+  rateLimited: "rateLimited",
 } satisfies Partial<Record<SearchState["status"], keyof SearchCopy>>;
 
 // sessionStorage (not a module flag) so the "first time per session" of the
@@ -157,6 +163,8 @@ export function useCompassSearch(): UseCompassSearch {
         if (result.status === "no-results-in-range") {
           setState({ status: "empty", term });
           setEmptyNonce((nonce) => nonce + 1);
+        } else if (result.status === "rate-limited") {
+          setState({ status: "rateLimited" });
         } else {
           setState({ status: "error" });
         }

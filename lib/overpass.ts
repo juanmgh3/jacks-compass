@@ -18,7 +18,18 @@ export type OverpassResult =
       searchRadiusMeters: number;
     }
   | { status: "no-results-in-range" }
-  | { status: "connection-error" };
+  | { status: "connection-error" }
+  // Overpass rents out a few per-IP slots and refuses when they are all taken. That
+  // is a "wait a moment", not a broken connection, and the two must not share copy:
+  // telling the user the seas are rough invites an immediate retry, which is the one
+  // response that makes a rate limit last longer.
+  | { status: "rate-limited" };
+
+// The proxy relays Overpass's own 429 rather than folding it into its 502, so this
+// status is the client's signal to say "wait", not "the connection broke".
+const PROXY_RATE_LIMITED_STATUS = 429;
+
+class RateLimitedError extends Error {}
 
 const GEO_CELL_DECIMALS = 3;
 // Decimals of latitude/longitude sent in the Overpass query body. 5 decimals is
@@ -216,6 +227,9 @@ async function fetchViaProxy(
         signal: timeoutController.signal,
       },
     );
+    if (res.status === PROXY_RATE_LIMITED_STATUS) {
+      throw new RateLimitedError(`Overpass proxy HTTP ${res.status}`);
+    }
     if (!res.ok) {
       throw new Error(`Overpass proxy HTTP ${res.status}`);
     }
@@ -236,8 +250,13 @@ async function runLadder(
     let json: unknown;
     try {
       json = await fetchViaProxy(ql, signal);
-    } catch {
-      return { status: "connection-error" };
+    } catch (error) {
+      // Abandon the whole radius ladder either way: a wider radius is a heavier
+      // query, so climbing it while rate-limited or disconnected only makes things
+      // worse.
+      return error instanceof RateLimitedError
+        ? { status: "rate-limited" }
+        : { status: "connection-error" };
     }
     const candidates = parseOverpassResponse(json, origin)
       .sort((a, b) => a.distanceMeters - b.distanceMeters)
@@ -265,7 +284,9 @@ export function searchOverpass(params: {
     if (cached) return cached.result;
 
     const result = await runLadder(filters, origin, signal);
-    if (result.status !== "connection-error") {
+    // Only real answers are worth keeping; caching a failure would serve it back
+    // long after the upstream recovered.
+    if (result.status === "ok" || result.status === "no-results-in-range") {
       await cacheSet(key, result);
     }
     return result;
