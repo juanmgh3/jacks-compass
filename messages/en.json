@@ -23,7 +23,8 @@
     "revealHint": "Tap to reveal",
     "revealLabel": "Reveal the name of your destination",
     "unnamedPoi": "An unnamed spot",
-    "distanceUnavailable": "How far, I couldn't say."
+    "distanceUnavailable": "How far, I couldn't say.",
+    "arrivalHeadline": "You have arrived. The compass rests."
   },
   "calibration": {
     "prompt": {

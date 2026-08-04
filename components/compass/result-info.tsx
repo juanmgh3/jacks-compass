@@ -38,6 +38,7 @@ type ResultInfoProps = {
   locale: Locale;
   copy: ResultInfoCopy;
   degraded?: DegradedFoundCopy;
+  forceReveal?: boolean;
 };
 
 export function ResultInfo({
@@ -47,6 +48,7 @@ export function ResultInfo({
   locale,
   copy,
   degraded,
+  forceReveal = false,
 }: ResultInfoProps) {
   const [revealed, setRevealed] = useState(false);
   const [coveredDestination, setCoveredDestination] =
@@ -72,9 +74,13 @@ export function ResultInfo({
 
   const name = poiName ?? copy.unnamedPoi;
 
+  // Arrival auto-lifts the foil: at the destination there is nothing left to
+  // tease, so the name reads plainly without the tap.
+  const showName = revealed || forceReveal;
+
   const foil = (
     <div aria-live="polite" className="jc-foil-wrap">
-      {revealed ? (
+      {showName ? (
         <p className="result-foil-lift jc-result-name">{name}</p>
       ) : (
         <button

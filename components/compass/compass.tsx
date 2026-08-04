@@ -213,6 +213,14 @@ type CompassProps = {
   spin?: boolean;
   degradedMode?: DegradedMode;
   emptyNonce?: number;
+  // Joke-search theater triggers, same nonce contract as emptyNonce. Ignored in
+  // honest mode (no bearing to lock onto) and under reduced motion.
+  hesitationNonce?: number;
+  wobbleNonce?: number;
+  // The top-crossing pulse is the "found it" lock-on signal. With the rest states
+  // now targeting 0° (top), the caller must gate it on a real destination or every
+  // return-to-rest would fire the celebration.
+  pulseEnabled?: boolean;
   // While true (the onboarding needle-birth morph is playing over the dial), hold
   // the needle at its 0° rest and defer the honest-mode gestures, so the morph's
   // 0° landing and the live needle coincide. Releasing it seeds the honest entry
@@ -231,6 +239,9 @@ export function Compass({
   spin = false,
   degradedMode,
   emptyNonce = 0,
+  hesitationNonce = 0,
+  wobbleNonce = 0,
+  pulseEnabled = true,
   holdNeedleAtRest = false,
   overlay,
 }: CompassProps) {
@@ -245,13 +256,18 @@ export function Compass({
   const roseAngleRef = useRef(effectiveRoseAngle);
   const needleTargetRef = useRef(needleAngle);
   const spinningRef = useRef(spin);
+  const pulseEnabledRef = useRef(pulseEnabled);
   const gestureRef = useRef<NeedleGestureChannel>({
     tremor: false,
     beat: null,
     sweepNonce: 0,
+    hesitationNonce: 0,
+    wobbleNonce: 0,
   });
   const prevHonestActiveRef = useRef(false);
   const prevEmptyNonceRef = useRef(emptyNonce);
+  const prevHesitationNonceRef = useRef(hesitationNonce);
+  const prevWobbleNonceRef = useRef(wobbleNonce);
 
   // Refs feed the rAF loop the live values without re-subscribing each render.
   // Written in an effect (not during render) so they update after each commit;
@@ -261,6 +277,7 @@ export function Compass({
     roseAngleRef.current = effectiveRoseAngle;
     needleTargetRef.current = holdNeedleAtRest ? 0 : needleAngle;
     spinningRef.current = spin;
+    pulseEnabledRef.current = pulseEnabled;
   });
 
   const reducedMotion = usePrefersReducedMotion();
@@ -292,6 +309,21 @@ export function Compass({
     }
   }, [emptyNonce, reducedMotion]);
 
+  // Joke-search theater, same forwarding shape as the sweep. Honest mode aims no
+  // bearing, so both triggers are swallowed there (refs still advance, so leaving
+  // honest mode later can't replay a stale bump).
+  useEffect(() => {
+    const swallow = reducedMotion || degradedMode === "honest";
+    if (hesitationNonce !== prevHesitationNonceRef.current) {
+      prevHesitationNonceRef.current = hesitationNonce;
+      if (!swallow) gestureRef.current.hesitationNonce += 1;
+    }
+    if (wobbleNonce !== prevWobbleNonceRef.current) {
+      prevWobbleNonceRef.current = wobbleNonce;
+      if (!swallow) gestureRef.current.wobbleNonce += 1;
+    }
+  }, [hesitationNonce, wobbleNonce, reducedMotion, degradedMode]);
+
   // In motion mode the rAF owns the needle transform + tick halo; reduced motion
   // keeps the prop-driven transform + CSS lock and a static brightness-only halo.
   useCompassReactive({
@@ -303,6 +335,7 @@ export function Compass({
     roseAngleRef,
     needleTargetRef,
     spinningRef,
+    pulseEnabledRef,
     gestureRef,
     enabled: !reducedMotion,
   });
@@ -315,11 +348,7 @@ export function Compass({
 
   const needleClassName = [
     "jc-needle",
-    spin
-      ? "jc-needle-spin"
-      : reducedMotion && animateNeedle
-        ? "jc-needle-lock"
-        : null,
+    reducedMotion && animateNeedle ? "jc-needle-lock" : null,
   ]
     .filter(Boolean)
     .join(" ");

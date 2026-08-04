@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  aheadRepresentative,
   gaussian,
   hexToRgb,
   lerpRgb,
@@ -23,6 +24,67 @@ describe("wrap180", () => {
 
   it("normalizes an unbounded accumulator value", () => {
     expect(wrap180(720 + 30)).toBe(30);
+  });
+});
+
+describe("aheadRepresentative", () => {
+  it("picks the target representative just ahead in the positive direction", () => {
+    // From 350°, target 10° (≡ 370°) lies 20° ahead going forward — never a 340°
+    // unwind backward.
+    const result = aheadRepresentative(350, 10, 1);
+    expect(result).toBe(370);
+    expect(wrap180(result - 10)).toBeCloseTo(0, 10);
+    expect(result).toBeGreaterThan(350);
+    expect(result).toBeLessThanOrEqual(350 + 360);
+  });
+
+  it("advances a full turn when the target coincides with the current angle (positive)", () => {
+    // Exact-target edge: the interval is (angle, angle + 360], so an on-angle target
+    // continues one full turn rather than locking instantly.
+    expect(aheadRepresentative(10, 10, 1)).toBe(370);
+    expect(aheadRepresentative(10, 370, 1)).toBe(370);
+  });
+
+  it("picks the representative behind in the negative direction", () => {
+    // From 10°, target 350° (≡ -10°) lies 20° behind going backward.
+    const result = aheadRepresentative(10, 350, -1);
+    expect(result).toBe(-10);
+    expect(wrap180(result - 350)).toBeCloseTo(0, 10);
+    expect(result).toBeLessThan(10);
+    expect(result).toBeGreaterThanOrEqual(10 - 360);
+  });
+
+  it("advances a full turn back when the target coincides (negative)", () => {
+    expect(aheadRepresentative(10, 10, -1)).toBe(-350);
+  });
+});
+
+describe("spin hand-off (aheadRepresentative + stepSpring)", () => {
+  const STIFFNESS = 90;
+  const DAMPING = 9.5;
+
+  it("carries the spin velocity into the lock: overshoots then settles on target", () => {
+    // Release the spin at 350° with the target at 10° and forward velocity carried.
+    const target = 10;
+    let state: SpringState = {
+      angle: aheadRepresentative(350, target, 400),
+      velocity: 400,
+    };
+    const seatedAngle = state.angle; // 370°
+    let maxAngle = seatedAngle;
+    const dt = 1 / 60;
+    for (let i = 0; i < 1200; i += 1) {
+      state = stepSpring(state, target, dt, STIFFNESS, DAMPING);
+      maxAngle = Math.max(maxAngle, state.angle);
+      if (state.velocity === 0 && state.angle === target) break;
+    }
+    // The carried velocity pushes the needle PAST the seated representative before
+    // the spring pulls it back — a real overshoot/bounce, not an instant clamp.
+    expect(maxAngle).toBeGreaterThan(seatedAngle);
+    // Zero steady-state error: settles exactly on the target (mod-360 identical to
+    // the wound representative, so no visual snap).
+    expect(state.angle).toBe(target);
+    expect(state.velocity).toBe(0);
   });
 });
 

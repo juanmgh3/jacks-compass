@@ -27,6 +27,11 @@ export type UseCompassSearch = {
   // Bumps once per empty result (even on consecutive empties), so the dial can
   // fire its one-shot "horizon sweep" gesture without relying on object identity.
   emptyNonce: number;
+  // One-shot theater triggers for joke-search results, same nonce contract as
+  // emptyNonce: the first joke hit of the session bumps hesitationNonce (full
+  // three-phase theater), later ones bump wobbleNonce (brief ±5° vacillation).
+  hesitationNonce: number;
+  wobbleNonce: number;
 };
 
 export type SearchCopy = {
@@ -42,6 +47,7 @@ export type SearchCopy = {
   revealLabel: string;
   unnamedPoi: string;
   distanceUnavailable: string;
+  arrivalHeadline: string;
 };
 
 // The flat single-line states map to one copy key each. found renders through
@@ -53,10 +59,28 @@ export const SEARCH_STATE_COPY = {
   error: "connectionError",
 } satisfies Partial<Record<SearchState["status"], keyof SearchCopy>>;
 
+// sessionStorage (not a module flag) so the "first time per session" of the
+// hesitation theater survives a reload within the same browsing session.
+const HESITATION_PLAYED_KEY = "jc:hesitation-played";
+
+function consumeFirstHesitation(): boolean {
+  try {
+    if (sessionStorage.getItem(HESITATION_PLAYED_KEY) === "1") return false;
+    sessionStorage.setItem(HESITATION_PLAYED_KEY, "1");
+    return true;
+  } catch {
+    // Storage unavailable (private mode): behave as already played — the quiet
+    // wobble is the safe default, never a repeated full theater.
+    return false;
+  }
+}
+
 export function useCompassSearch(): UseCompassSearch {
   const { coords } = useGeolocation();
   const [state, setState] = useState<SearchState>({ status: "idle" });
   const [emptyNonce, setEmptyNonce] = useState(0);
+  const [hesitationNonce, setHesitationNonce] = useState(0);
+  const [wobbleNonce, setWobbleNonce] = useState(0);
 
   // Cancellation + last-write-wins. `requestId` is the authority: a response
   // only writes state if it belongs to the most recent submit. The controller
@@ -116,6 +140,13 @@ export function useCompassSearch(): UseCompassSearch {
               poiName: nearest.name ?? null,
               searchRadiusMeters: result.searchRadiusMeters,
             });
+            if (classification.kind === "joke") {
+              if (consumeFirstHesitation()) {
+                setHesitationNonce((nonce) => nonce + 1);
+              } else {
+                setWobbleNonce((nonce) => nonce + 1);
+              }
+            }
           } else {
             setState({ status: "empty", term });
             setEmptyNonce((nonce) => nonce + 1);
@@ -134,5 +165,5 @@ export function useCompassSearch(): UseCompassSearch {
     [coords],
   );
 
-  return { state, submit, emptyNonce };
+  return { state, submit, emptyNonce, hesitationNonce, wobbleNonce };
 }
