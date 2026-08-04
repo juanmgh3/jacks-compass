@@ -608,6 +608,11 @@ code, kbd, .mono {
   position: relative;
   width: 100%;
   max-width: 296px;
+  flex-shrink: 0;
+  /* Tight on purpose: the readout below is this box's own answer (idle hint,
+     result, no-result), so it must read as one console group rather than as the
+     next station down the column. */
+  margin-bottom: var(--space-3);
 }
 .jc-search-icon {
   position: absolute;
@@ -738,7 +743,7 @@ code, kbd, .mono {
   align-items: center;
 }
 .jc-result-name {
-  font-size: 18px;
+  font-size: var(--t-h4);
   font-weight: 600;
   color: var(--ink);
   margin: 0;
@@ -809,14 +814,15 @@ code, kbd, .mono {
   color: var(--ink-secondary);
   text-align: center;
 }
-.jc-status.idle {
-  color: var(--ink-secondary);
-}
+/* The editorial voice of the readout — the arrival headline and the no-result
+   wink. At --t-h2 it finally outranks the 30px wordmark's optical weight in the
+   moment it appears, which 24px did not; it stays well clear of the 24px floor
+   the type rules set for Cormorant italic. */
 .jc-status.serif {
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 600;
-  font-size: 24px;
+  font-size: var(--t-h2);
   line-height: var(--lh-snug);
   color: var(--ink);
   max-width: 14ch;
@@ -825,7 +831,9 @@ code, kbd, .mono {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
+  /* Wider than the search→hint gap above it: the hint answers the search box,
+     the chips are the next step down. */
+  gap: var(--space-5);
 }
 .jc-idle-chips {
   display: flex;
@@ -841,7 +849,10 @@ code, kbd, .mono {
   background: var(--bg-elevated);
   color: var(--ink-secondary);
   padding: 9px 16px;
-  font: 500 14px / 1 var(--font-sans);
+  /* Tokenized down from a raw 14px: with the 15px field above them, three sizes
+     lived within 2px and none of them read as a rank. Dropping the middle step
+     leaves field > chip, and the chip's border carries the affordance. */
+  font: 500 var(--t-small) / 1 var(--font-sans);
   cursor: pointer;
   transition-property: border-color, color, background-color;
   transition-duration: var(--dur-base);
@@ -876,7 +887,7 @@ code, kbd, .mono {
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 600;
-  font-size: 24px;
+  font-size: var(--t-h2);
   line-height: var(--lh-snug);
   color: var(--ink);
   max-width: 18ch;
@@ -900,9 +911,11 @@ code, kbd, .mono {
    Top-anchored column so the wordmark, compass and search hold one fixed
    vertical position across idle / searching / found. State changes never shove
    the compass because it sits above the readout and the leftover height falls
-   below it (no reserved readout height). The recalibrate ghost
-   sits at the bottom: the handoff frame pins it via a fixed device height, which
-   we honour responsively with margin-top:auto. */
+   below it (no reserved readout height).
+
+   Gaps are per-pair, not one uniform column gap: proximity is what groups the
+   console (search + readout) and separates it from the instrument. A single gap
+   made the idle hint float as far from its own search box as the dial did. */
 .jc-main {
   height: 100vh; /* fallback for browsers without dvh */
   height: 100dvh;
@@ -910,10 +923,6 @@ code, kbd, .mono {
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Spacing scales with the viewport height: the handoff's fixed 832px-frame
-     values overflow short phones, so gaps and the top/bottom padding shrink on
-     short screens and only reach their full size on tall ones. */
-  gap: clamp(var(--space-2), 2dvh, var(--space-6));
   /* top/bottom take the larger of the responsive value and the device safe-area
      inset (active once viewport-fit=cover is set), so the wordmark clears the
      status bar and the bottom-anchored recalibrate ghost clears the home indicator
@@ -922,12 +931,36 @@ code, kbd, .mono {
     var(--space-6)
     max(clamp(var(--space-4), 3dvh, var(--space-7)), env(safe-area-inset-bottom));
 }
+/* The leftover viewport height is split between two flexible sinks instead of
+   pooling in one dead block at the foot: one share above the console (which is
+   what lowers the search box away from the dial) and two below the readout, as
+   neutral air over the bottom-anchored recalibrate ghost. The minimums are the
+   real gaps once both sinks have collapsed on short screens — they are the
+   floor of the rhythm, not decoration. */
+.jc-air {
+  width: 100%;
+  flex-shrink: 1;
+}
+.jc-air-above-console {
+  flex-grow: 1;
+  min-height: var(--space-5);
+}
+.jc-air-below-console {
+  flex-grow: 2;
+  min-height: var(--space-6);
+}
 .jc-wordmark {
   padding-top: clamp(0px, 1.5dvh, var(--space-5));
+  /* Wordmark and dial are separate groups, so this gap stays generous even as it
+     scales down on short screens. */
+  margin-bottom: clamp(var(--space-4), 3.5dvh, var(--space-7));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
+  flex-shrink: 0;
+}
+.jc-dial-block {
   flex-shrink: 0;
 }
 .jc-wordmark .name {
@@ -959,6 +992,10 @@ code, kbd, .mono {
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* Only bites when a state renders two blocks — today just arrival, where the
+     serif headline sat flush against the "your heading" eyebrow with no beat
+     between the emotional line and the data. */
+  gap: var(--space-3);
   animation-name: jc-readout-enter;
   animation-duration: var(--dur-base);
   animation-timing-function: var(--ease-out-soft);
@@ -1000,11 +1037,10 @@ code, kbd, .mono {
 }
 .jc-recalibrate {
   flex-shrink: 0;
-  /* Anchored to the bottom: margin-top:auto soaks up the leftover viewport height
-     as neutral air below the top-grouped content (wordmark, dial, search, hint),
-     so the dial keeps full size and the column still fits one viewport. The
-     column's flexible padding-bottom is the gap to the screen edge. */
-  margin-top: auto;
+  /* Bottom-anchored by .jc-air-below-console, not by margin-top:auto — an auto
+     margin is a single sink that would swallow the whole leftover height here and
+     leave the console glued to the dial. The column's flexible padding-bottom is
+     the gap to the screen edge. */
   background: transparent;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-3);

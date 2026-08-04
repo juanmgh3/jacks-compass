@@ -354,7 +354,7 @@ export function Compass({
     .join(" ");
 
   return (
-    <div className="flex flex-col items-center gap-4">
+    <div className="jc-dial-block flex flex-col items-center gap-4">
       <div
         role="img"
         style={{ width: resolvedSize, height: resolvedSize }}

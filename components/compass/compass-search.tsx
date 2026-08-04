@@ -125,6 +125,11 @@ export function CompassSearch({
         }
       />
 
+      {/* Flexible air, not decoration: these two split the column's leftover
+          height 1:2 so the console sits low and the foot keeps neutral space.
+          See .jc-air in globals.css. */}
+      <div className="jc-air jc-air-above-console" />
+
       <SearchCombobox
         value={query}
         onChange={setQuery}
@@ -189,7 +194,7 @@ export function CompassSearch({
               </div>
             ) : (
               <div className="jc-idle-block">
-                <p className="jc-status idle">{copy.idleHint}</p>
+                <p className="jc-status">{copy.idleHint}</p>
                 {IDLE_SUGGESTIONS.length > 0 ? (
                   <div className="jc-idle-chips">
                     {IDLE_SUGGESTIONS.map((wish) => {
@@ -214,6 +219,8 @@ export function CompassSearch({
           ) : null}
         </div>
       </div>
+
+      <div className="jc-air jc-air-below-console" />
 
       <button
         type="button"
