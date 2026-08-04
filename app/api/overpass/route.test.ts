@@ -128,6 +128,62 @@ describe("GET /api/overpass — upstream failure and retry", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("relays an upstream 429 as 429 rather than folding it into 502", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 429,
+      headers: new Headers(),
+      text: async () => "",
+    });
+
+    const res = await GET(requestFor(VALID_QL));
+
+    expect(res.status).toBe(429);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("does not retry a rate limit — a second attempt only burns the next slot", async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: new Headers(),
+      text: async () => "",
+    });
+
+    await GET(requestFor(VALID_QL));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes Overpass's Retry-After through so the client need not guess", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 429,
+      headers: new Headers({ "Retry-After": "30" }),
+      text: async () => "",
+    });
+
+    const res = await GET(requestFor(VALID_QL));
+
+    expect(res.headers.get("retry-after")).toBe("30");
+  });
+
+  it("short-circuits on 429 even when a later attempt would have succeeded", async () => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        headers: new Headers(),
+        text: async () => "",
+      })
+      .mockResolvedValueOnce(upstreamOk('{"elements":[]}'));
+
+    const res = await GET(requestFor(VALID_QL));
+
+    expect(res.status).toBe(429);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("does not retry once the client has aborted", async () => {
     const controller = new AbortController();
     const url = new URL("http://localhost/api/overpass");

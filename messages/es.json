@@ -19,6 +19,7 @@
       "body": "No hay {deseo} hasta donde alcanza la vista. Ni yo puedo apuntar a lo que no existe — prueba con otra palabra."
     },
     "connectionError": "Hay marejada entre aquí y el mapa. Inténtalo de nuevo.",
+    "rateLimited": "Demasiadas manos sobre las cartas. Dale un momento antes de volver a preguntar.",
     "suggestionsLabel": "Sugerencias de búsqueda",
     "revealHint": "Toca para revelar",
     "revealLabel": "Revelar el nombre del destino",
