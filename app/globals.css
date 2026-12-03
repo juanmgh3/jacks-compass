@@ -33,12 +33,27 @@
   --line:            rgba(10, 14, 20, 0.08);
   --line-strong:     rgba(10, 14, 20, 0.16);
 
-  --shadow-1:        0 1px 2px rgba(10, 14, 20, 0.04),
-                     0 1px 1px rgba(10, 14, 20, 0.03);
-  --shadow-2:        0 1px 2px rgba(10, 14, 20, 0.04),
-                     0 8px 24px -8px rgba(10, 14, 20, 0.08);
-  --shadow-3:        0 2px 4px rgba(10, 14, 20, 0.04),
-                     0 24px 48px -16px rgba(10, 14, 20, 0.12);
+  /* Soft-elevation scale. Each level stacks a tight contact shadow (short radius,
+     no negative spread — it reads as the object touching the surface) under one or
+     more ambient layers that widen as their alpha drops, pulled in with negative
+     spread so they read as diffusion, not as a second edge. Levels differ by how
+     far the object is lifted, never by making one shadow darker. */
+  --shadow-1:        0 1px 1px rgba(10, 14, 20, 0.04),
+                     0 2px 4px -1px rgba(10, 14, 20, 0.04),
+                     0 4px 8px -3px rgba(10, 14, 20, 0.03);
+  --shadow-2:        0 1px 1px rgba(10, 14, 20, 0.04),
+                     0 3px 6px -2px rgba(10, 14, 20, 0.05),
+                     0 10px 20px -8px rgba(10, 14, 20, 0.07),
+                     0 20px 36px -16px rgba(10, 14, 20, 0.06);
+  --shadow-3:        0 1px 2px rgba(10, 14, 20, 0.05),
+                     0 4px 8px -2px rgba(10, 14, 20, 0.05),
+                     0 16px 32px -12px rgba(10, 14, 20, 0.09),
+                     0 32px 64px -24px rgba(10, 14, 20, 0.10);
+
+  /* One blur for every scrim: the modal and the settings sheet were drifting at
+     8px and 7px for no reason anyone could name. At 16px the background is pushed
+     back far enough to stop competing while staying recognisable. */
+  --blur-scrim:      16px;
 
   --horizon: linear-gradient(180deg, #FAF8F5 0%, #F2EEE6 60%, #EAE2D2 100%);
 
@@ -90,11 +105,22 @@
   --line:            rgba(232, 228, 220, 0.08);
   --line-strong:     rgba(232, 228, 220, 0.16);
 
-  --shadow-1:        0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-2:        0 1px 2px rgba(0, 0, 0, 0.3),
-                     0 8px 24px -8px rgba(0, 0, 0, 0.5);
-  --shadow-3:        0 2px 4px rgba(0, 0, 0, 0.3),
-                     0 24px 48px -16px rgba(0, 0, 0, 0.6);
+  /* Dark keeps the same geometry at higher alpha. On a dark ground a shadow is no
+     longer light being blocked — it reads as depth of field — so the contact layer
+     stays restrained (the hairline --line does the seating) while the ambient
+     layers carry the lift. Level 1 was a single layer here against light's two,
+     which made the search field sit flat in dark and lifted in light. */
+  --shadow-1:        0 1px 1px rgba(0, 0, 0, 0.34),
+                     0 2px 4px -1px rgba(0, 0, 0, 0.30),
+                     0 4px 8px -3px rgba(0, 0, 0, 0.26);
+  --shadow-2:        0 1px 1px rgba(0, 0, 0, 0.34),
+                     0 3px 6px -2px rgba(0, 0, 0, 0.36),
+                     0 10px 20px -8px rgba(0, 0, 0, 0.44),
+                     0 20px 36px -16px rgba(0, 0, 0, 0.40);
+  --shadow-3:        0 1px 2px rgba(0, 0, 0, 0.38),
+                     0 4px 8px -2px rgba(0, 0, 0, 0.38),
+                     0 16px 32px -12px rgba(0, 0, 0, 0.52),
+                     0 32px 64px -24px rgba(0, 0, 0, 0.56);
 
   --horizon: linear-gradient(180deg, #0B1418 0%, #0F1A20 55%, #14242B 100%);
 
@@ -633,7 +659,11 @@ code, kbd, .mono {
   color: var(--ink);
   font: 500 var(--t-body) var(--font-sans);
   outline: none;
-  box-shadow: var(--shadow-1);
+  /* The collapsed focus ring is carried at rest as a zero-width transparent layer.
+     A shadow list only interpolates against a list of the same length, so growing
+     from var(--shadow-1) straight to "…, 0 0 0 3px" would snap the ring in; with
+     the slot already present, only its spread and colour animate. */
+  box-shadow: var(--shadow-1), 0 0 0 0 transparent;
   transition-property: border-color, box-shadow;
   transition-duration: var(--dur-base);
   transition-timing-function: var(--ease-out-soft);
@@ -1078,8 +1108,13 @@ code, kbd, .mono {
   justify-content: center;
   padding: var(--space-5);
   background: var(--bg-overlay);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  /* Prefix first, standard second — and never the other way round. With the
+     prefixed copy last it wins the cascade, so the optimiser drops the standard
+     property as redundant and then drops the prefixed one as unnecessary for our
+     targets: the declaration vanishes from the built stylesheet entirely. That is
+     why this scrim shipped with no blur at all until now. */
+  -webkit-backdrop-filter: blur(var(--blur-scrim));
+  backdrop-filter: blur(var(--blur-scrim));
 }
 .jc-modal {
   width: 100%;
@@ -1352,8 +1387,8 @@ body {
   flex-direction: column;
   justify-content: flex-end;
   background: var(--bg-overlay);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(var(--blur-scrim));
+  backdrop-filter: blur(var(--blur-scrim));
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
